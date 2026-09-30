@@ -68,9 +68,9 @@ mantienen porque viven en el disco, no en el código.
 
 ### 3. Conectar redly.es
 
-En Render → servicio `redly` → **Settings → Custom Domains** aparecen
-`redly.es` y `www.redly.es` con los registros DNS que tienes que crear en tu
-proveedor del dominio (normalmente un registro `A` para `redly.es` y un
+En Render → servicio `redly` → **Settings → Custom Domains** añade
+`redly.es` y `www.redly.es`. Render te mostrará los registros DNS que tienes
+que crear en tu proveedor del dominio (normalmente un registro `A` para `redly.es` y un
 `CNAME` para `www`). Render emite el certificado HTTPS solo.
 
 ### 4. Verificar el dominio en Resend
