@@ -22,7 +22,7 @@ services:
       - key: NEWSLETTER_FROM
         value: Redly <redaccion@redly.es>
       - key: NOTIFY_EMAIL      # a quién avisar cuando alguien se suscribe
-        value: jorgegilvaz@gmail.com
+        value: contacto@redly.es
       - key: SEND_TIME
         value: "08:00"
       - key: ADMIN_KEY
