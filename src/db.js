@@ -31,7 +31,20 @@ db.exec(`
     sent_at    TEXT NOT NULL DEFAULT (datetime('now')),
     recipients INTEGER NOT NULL
   );
+
+  -- Noticias elegidas cada día (JSON), para reutilizarlas en los correos de
+  -- bienvenida sin volver a pagar a Claude
+  CREATE TABLE IF NOT EXISTS issues (
+    day        TEXT PRIMARY KEY,            -- YYYY-MM-DD (hora de Madrid)
+    content    TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `);
+
+// Migración: fecha en que se envió el correo de bienvenida (NULL = pendiente)
+if (!db.prepare("PRAGMA table_info(subscribers)").all().some((c) => c.name === "welcomed_at")) {
+  db.exec("ALTER TABLE subscribers ADD COLUMN welcomed_at TEXT");
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -46,18 +59,18 @@ function addSubscriber(rawEmail) {
     return { ok: false, error: "Email no válido" };
   }
 
-  const existing = db.prepare("SELECT unsubscribed_at FROM subscribers WHERE email = ?").get(email);
+  const existing = db.prepare("SELECT token, unsubscribed_at FROM subscribers WHERE email = ?").get(email);
   if (existing && !existing.unsubscribed_at) {
-    return { ok: true, alreadySubscribed: true };
+    return { ok: true, alreadySubscribed: true, email, token: existing.token };
   }
   if (existing) {
     db.prepare("UPDATE subscribers SET unsubscribed_at = NULL WHERE email = ?").run(email);
-    return { ok: true, resubscribed: true };
+    return { ok: true, resubscribed: true, email, token: existing.token };
   }
 
   const token = crypto.randomBytes(24).toString("hex");
   db.prepare("INSERT INTO subscribers (email, token) VALUES (?, ?)").run(email, token);
-  return { ok: true };
+  return { ok: true, email, token };
 }
 
 /** Marca como dado de baja al suscriptor con ese token. */
@@ -88,6 +101,27 @@ function recordSend(day, recipients) {
   db.prepare("INSERT OR REPLACE INTO sends (day, recipients) VALUES (?, ?)").run(day, recipients);
 }
 
+/** Noticias guardadas de ese día (objeto) o null. */
+function getIssue(day) {
+  const row = db.prepare("SELECT content FROM issues WHERE day = ?").get(day);
+  return row ? JSON.parse(row.content) : null;
+}
+
+function saveIssue(day, content) {
+  db.prepare("INSERT OR REPLACE INTO issues (day, content) VALUES (?, ?)").run(day, JSON.stringify(content));
+}
+
+/** Suscriptores activos que aún no han recibido el correo de bienvenida. */
+function unwelcomedSubscribers() {
+  return db
+    .prepare("SELECT email, token FROM subscribers WHERE unsubscribed_at IS NULL AND welcomed_at IS NULL ORDER BY id")
+    .all();
+}
+
+function markWelcomed(email) {
+  db.prepare("UPDATE subscribers SET welcomed_at = datetime('now') WHERE email = ?").run(email);
+}
+
 module.exports = {
   addSubscriber,
   unsubscribe,
@@ -96,4 +130,8 @@ module.exports = {
   countActive,
   alreadySentOn,
   recordSend,
+  getIssue,
+  saveIssue,
+  unwelcomedSubscribers,
+  markWelcomed,
 };

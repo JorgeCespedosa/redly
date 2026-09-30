@@ -150,8 +150,19 @@ function logoImg(file, width, fontSize) {
     style="display:block;margin:0 auto;border:0;width:${width}px;max-width:100%;height:auto;font:bold ${fontSize}px Georgia,serif;color:${INK}">`;
 }
 
+/** Franja crema con el logotipo (primera fila de todos los correos). */
+function renderHeader() {
+  return `
+      <tr><td align="center" style="padding:32px 24px;background:${CREAM}">${logoImg("redly-logo-800.png", 200, 36)}</td></tr>`;
+}
+
 /** Cabecera y noticias del email (filas de la tabla principal, sin el pie). */
-function renderNewsletter({ intro, sections }) {
+function renderNewsletter(content) {
+  return renderHeader() + renderIssue(content);
+}
+
+/** Bloque de noticias: fecha, "Lo que hay que saber hoy", intro y secciones. */
+function renderIssue({ intro, sections }) {
   const today = new Date().toLocaleDateString("es-ES", {
     weekday: "long",
     day: "numeric",
@@ -187,7 +198,6 @@ function renderNewsletter({ intro, sections }) {
     .join("");
 
   return `
-      <tr><td align="center" style="padding:32px 24px;background:${CREAM}">${logoImg("redly-logo-800.png", 200, 36)}</td></tr>
       <tr><td style="padding:36px 32px 8px;background:#ffffff">
         <p style="margin:0 0 6px;font:13px Arial,Helvetica,sans-serif;color:#8a8279">${esc(today.charAt(0).toUpperCase() + today.slice(1))}</p>
         <h1 style="margin:0 0 10px;font:bold 28px/1.2 Georgia,serif;color:${INK}">Lo que hay que saber hoy</h1>
@@ -195,6 +205,19 @@ function renderNewsletter({ intro, sections }) {
       </td></tr>
       <tr><td style="padding:0 32px 16px;background:#ffffff">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${sectionsHtml}</table>
+      </td></tr>`;
+}
+
+/** Mensaje de bienvenida. Si ya hay noticias de hoy, las presenta debajo. */
+function renderWelcome({ withIssue }) {
+  const next = withIssue
+    ? "Como te has suscrito después del envío de las 8:00, aquí tienes las noticias de hoy para que no te pierdas nada. A partir de mañana te llegarán cada día a las 8:00."
+    : "Hoy a las 8:00 recibirás tu primer Redly, y a partir de ahí, cada mañana a la misma hora.";
+  return `
+      <tr><td style="padding:36px 32px ${withIssue ? "28px" : "36px"};background:#ffffff;${withIssue ? "border-bottom:1px solid #eee7dc;" : ""}">
+        <h1 style="margin:0 0 12px;font:bold 26px/1.2 Georgia,serif;color:${INK}">¡Gracias por suscribirte!</h1>
+        <p style="margin:0 0 10px;font:16px/1.6 Arial,Helvetica,sans-serif;color:#3d3833">Cada mañana leemos 25 periódicos por ti y te enviamos lo que hay que saber del día, sin ruido y en cinco minutos de lectura.</p>
+        <p style="margin:0;font:16px/1.6 Arial,Helvetica,sans-serif;color:#3d3833">${next}</p>
       </td></tr>`;
 }
 
@@ -221,13 +244,16 @@ function withFooter(rows, unsubscribeUrl) {
 
 // --- 4. Enviar ----------------------------------------------------------
 
-async function sendToSubscribers(body, subscribers) {
+/**
+ * Envía un correo personalizado a cada destinatario (en lotes de 100).
+ * `rows` son las filas del cuerpo; a cada uno se le añade su pie con enlace de baja.
+ * Devuelve los destinatarios que Resend aceptó.
+ */
+async function sendEmails(rows, subscribers, subject) {
   const { RESEND_API_KEY, NEWSLETTER_FROM } = process.env;
   if (!RESEND_API_KEY) throw new Error("Falta la variable de entorno RESEND_API_KEY");
 
-  const subjectDate = new Date().toLocaleDateString("es-ES", { day: "numeric", month: "short", timeZone: "Europe/Madrid" }).replace(".", "");
-
-  let sent = 0;
+  const accepted = [];
   for (let i = 0; i < subscribers.length; i += RESEND_BATCH_SIZE) {
     const chunk = subscribers.slice(i, i + RESEND_BATCH_SIZE);
     const emails = chunk.map((s) => {
@@ -235,8 +261,8 @@ async function sendToSubscribers(body, subscribers) {
       return {
         from: NEWSLETTER_FROM || "Redly <onboarding@resend.dev>",
         to: s.email,
-        subject: `Lo que hay que saber hoy — ${subjectDate}`,
-        html: withFooter(body, unsubscribeUrl),
+        subject,
+        html: withFooter(rows, unsubscribeUrl),
         headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` },
       };
     });
@@ -251,14 +277,29 @@ async function sendToSubscribers(body, subscribers) {
       console.error(`Error de Resend en el lote ${i / RESEND_BATCH_SIZE + 1} (${response.status}): ${await response.text()}`);
       continue;
     }
-    sent += chunk.length;
+    accepted.push(...chunk);
   }
-  return sent;
+  return accepted;
+}
+
+function subjectDate() {
+  return new Date().toLocaleDateString("es-ES", { day: "numeric", month: "short", timeZone: "Europe/Madrid" }).replace(".", "");
+}
+
+async function sendToSubscribers(rows, subscribers) {
+  return (await sendEmails(rows, subscribers, `Lo que hay que saber hoy — ${subjectDate()}`)).length;
 }
 
 // --- Orquestación -----------------------------------------------------
 
-async function buildNewsletter() {
+/** ¿Ya ha pasado la hora del envío diario (hora de Madrid)? */
+function isAfterSendTime() {
+  const now = new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" });
+  return now >= (process.env.SEND_TIME || "08:00");
+}
+
+/** Descarga titulares y pide a Claude las noticias del día (siempre nuevas, sin caché). */
+async function buildContent() {
   console.log("Descargando titulares...");
   const headlines = await fetchHeadlines();
   console.log(`Titulares descargados: ${headlines.length}`);
@@ -268,7 +309,32 @@ async function buildNewsletter() {
   const content = await selectStories(headlines);
   const counts = (content.sections || []).map((s) => `${s.name}: ${s.stories?.length || 0}`).join(", ");
   console.log(`Noticias elegidas → ${counts}`);
-  return renderNewsletter(content);
+  return content;
+}
+
+/**
+ * Noticias de hoy. Se generan una sola vez al día y se guardan en la base de
+ * datos: el envío de las 8:00 y los correos de bienvenida usan las mismas,
+ * así Claude solo se paga una vez por día.
+ */
+let todayInFlight = null;
+async function getTodayContent() {
+  const day = todayInMadrid();
+  const saved = db.getIssue(day);
+  if (saved) return saved;
+
+  // Si varias peticiones llegan a la vez, todas esperan a la misma generación
+  if (!todayInFlight) {
+    todayInFlight = buildContent()
+      .then((content) => {
+        db.saveIssue(day, content);
+        return content;
+      })
+      .finally(() => {
+        todayInFlight = null;
+      });
+  }
+  return todayInFlight;
 }
 
 /**
@@ -284,33 +350,58 @@ async function runDailySend({ force = false } = {}) {
 
   const subscribers = db.activeSubscribers();
   if (subscribers.length === 0) {
-    console.log("No hay suscriptores activos. No se envía nada.");
+    // Se marca el día como hecho: quien se suscriba más tarde recibe las
+    // noticias de hoy en su correo de bienvenida
+    db.recordSend(day, 0);
+    console.log("No hay suscriptores activos. No se envía nada hoy.");
     return;
   }
 
-  const body = await buildNewsletter();
+  const rows = renderNewsletter(await getTodayContent());
 
   console.log(`Enviando a ${subscribers.length} suscriptores...`);
-  const sent = await sendToSubscribers(body, subscribers);
+  const sent = await sendToSubscribers(rows, subscribers);
   if (sent > 0) db.recordSend(day, sent); // si todo falló, se reintentará
   console.log(`Listo. Enviada a ${sent}/${subscribers.length} suscriptores.`);
 }
 
+/**
+ * Correo de bienvenida. Antes de las 8:00 avisa de que hoy recibirá su primer
+ * Redly; después de las 8:00 incluye las noticias de hoy para que no se las pierda.
+ * Devuelve cuántos se enviaron.
+ */
+async function sendWelcome(subscribers) {
+  if (subscribers.length === 0) return 0;
+
+  const withIssue = isAfterSendTime();
+  let rows = renderHeader() + renderWelcome({ withIssue });
+  let subject = "¡Bienvenido a Redly!";
+  if (withIssue) {
+    rows += renderIssue(await getTodayContent());
+    subject = `¡Bienvenido a Redly! Lo que hay que saber hoy — ${subjectDate()}`;
+  }
+
+  const accepted = await sendEmails(rows, subscribers, subject);
+  for (const s of accepted) db.markWelcomed(s.email);
+  console.log(`Bienvenida enviada a ${accepted.length}/${subscribers.length} suscriptores.`);
+  return accepted.length;
+}
+
 /** Envío de prueba a una sola dirección. No toca la base de datos. */
 async function sendTest(email) {
-  const body = await buildNewsletter();
+  const rows = renderNewsletter(await buildContent());
 
   console.log(`Enviando prueba a ${email}...`);
-  const sent = await sendToSubscribers(body, [{ email, token: "prueba" }]);
+  const sent = await sendToSubscribers(rows, [{ email, token: "prueba" }]);
   if (sent === 0) throw new Error("Resend rechazó el envío (mira el error de arriba).");
   console.log("Listo. Revisa tu bandeja (y la carpeta de spam).");
 }
 
 /** Genera la newsletter y la guarda en un archivo HTML, sin enviar nada. */
 async function preview(file) {
-  const body = withFooter(await buildNewsletter(), "#");
-  require("node:fs").writeFileSync(file, `<!doctype html><meta charset="utf-8"><body style="margin:0">${body}`);
+  const html = withFooter(renderNewsletter(await buildContent()), "#");
+  require("node:fs").writeFileSync(file, `<!doctype html><meta charset="utf-8"><body style="margin:0">${html}`);
   console.log(`Vista previa guardada en ${file}`);
 }
 
-module.exports = { runDailySend, sendTest, preview, todayInMadrid };
+module.exports = { runDailySend, sendWelcome, sendTest, preview, todayInMadrid, isAfterSendTime };

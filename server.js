@@ -6,6 +6,7 @@
  *   - GET  /unsubscribe?token=...  da de baja (enlace que va en cada email).
  *   - GET  /api/sources            lista de periódicos (para la landing).
  *   - GET  /admin/subscribers?key= descarga los suscriptores en CSV.
+ *   - GET  /admin/welcome-pending?key= envía la bienvenida a quien aún no la ha recibido.
  *   - GET  /healthz                comprobación de estado para Render.
  *   - Programador interno: cada día a SEND_TIME (hora de Madrid) envía la newsletter.
  *
@@ -21,7 +22,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const db = require("./src/db");
 const FEEDS = require("./src/feeds");
-const { runDailySend, todayInMadrid } = require("./src/newsletter");
+const { runDailySend, sendWelcome, todayInMadrid, isAfterSendTime } = require("./src/newsletter");
 const { notifyNewSubscriber } = require("./src/notify");
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -113,10 +114,11 @@ const server = http.createServer(async (req, res) => {
       if (!body.consent) {
         return sendJson(res, 400, { ok: false, error: "Tienes que aceptar la política de privacidad." });
       }
-      const result = db.addSubscriber(body.email);
+      const { email, token, ...result } = db.addSubscriber(body.email); // el token de baja nunca sale al navegador
       if (result.ok && !result.alreadySubscribed) {
-        // Aviso al administrador en segundo plano: no hace esperar al visitante
-        notifyNewSubscriber(body.email.trim().toLowerCase(), { resubscribed: !!result.resubscribed });
+        // Aviso al administrador y bienvenida en segundo plano: no hacen esperar al visitante
+        notifyNewSubscriber(email, { resubscribed: !!result.resubscribed });
+        sendWelcome([{ email, token }]).catch((err) => console.error(`No se pudo enviar la bienvenida a ${email}:`, err.message));
       }
       return sendJson(res, result.ok ? 200 : 400, result);
     }
@@ -148,6 +150,16 @@ const server = http.createServer(async (req, res) => {
       return res.end(csv);
     }
 
+    // Envía la bienvenida (con las noticias de hoy si ya pasaron las 8:00) a los
+    // suscriptores que aún no la han recibido. Cada uno la recibe una sola vez.
+    if (req.method === "GET" && url.pathname === "/admin/welcome-pending") {
+      const key = process.env.ADMIN_KEY;
+      if (!key || url.searchParams.get("key") !== key) return sendPage(res, 403, "Acceso denegado", "Clave incorrecta.");
+      const pending = db.unwelcomedSubscribers();
+      const sent = await sendWelcome(pending);
+      return sendPage(res, 200, "Bienvenidas enviadas", `Se ha enviado el correo de bienvenida a ${sent} de ${pending.length} suscriptores pendientes.`);
+    }
+
     if (req.method === "GET") return serveStatic(req, res, url.pathname);
 
     sendJson(res, 405, { ok: false, error: "Método no permitido" });
@@ -162,8 +174,7 @@ const server = http.createServer(async (req, res) => {
 let sending = false;
 let retryAfter = 0; // tras un fallo, espera 30 min antes de reintentar
 async function tick() {
-  const now = new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" });
-  if (sending || Date.now() < retryAfter || now < SEND_TIME || db.alreadySentOn(todayInMadrid())) return;
+  if (sending || Date.now() < retryAfter || !isAfterSendTime() || db.alreadySentOn(todayInMadrid())) return;
 
   sending = true;
   try {
