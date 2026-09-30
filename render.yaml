@@ -18,7 +18,7 @@ services:
       - key: DATA_DIR
         value: /var/data
       - key: PUBLIC_URL
-        value: https://redly.es
+        value: https://www.redly.es
       - key: NEWSLETTER_FROM
         value: Redly <redaccion@redly.es>
       - key: SEND_TIME
