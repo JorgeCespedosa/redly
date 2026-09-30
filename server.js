@@ -95,6 +95,14 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+// Clave de administración. La que genera Render puede llevar "+", que en una URL
+// sin codificar llega como espacio: se aceptan ambas formas.
+function isAdmin(url) {
+  const key = process.env.ADMIN_KEY;
+  const given = url.searchParams.get("key") || "";
+  return !!key && (given === key || given.replace(/ /g, "+") === key);
+}
+
 function csvCell(value) {
   return `"${String(value ?? "").replace(/"/g, '""')}"`;
 }
@@ -139,8 +147,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && url.pathname === "/admin/subscribers") {
-      const key = process.env.ADMIN_KEY;
-      if (!key || url.searchParams.get("key") !== key) return sendPage(res, 403, "Acceso denegado", "Clave incorrecta.");
+      if (!isAdmin(url)) return sendPage(res, 403, "Acceso denegado", "Clave incorrecta.");
       const rows = db.allSubscribers();
       const csv = ["email,alta,baja", ...rows.map((r) => [r.email, r.created_at, r.unsubscribed_at].map(csvCell).join(","))].join("\n");
       res.writeHead(200, {
@@ -153,8 +160,7 @@ const server = http.createServer(async (req, res) => {
     // Envía la bienvenida (con las noticias de hoy si ya pasaron las 8:00) a los
     // suscriptores que aún no la han recibido. Cada uno la recibe una sola vez.
     if (req.method === "GET" && url.pathname === "/admin/welcome-pending") {
-      const key = process.env.ADMIN_KEY;
-      if (!key || url.searchParams.get("key") !== key) return sendPage(res, 403, "Acceso denegado", "Clave incorrecta.");
+      if (!isAdmin(url)) return sendPage(res, 403, "Acceso denegado", "Clave incorrecta.");
       const pending = db.unwelcomedSubscribers();
       const sent = await sendWelcome(pending);
       return sendPage(res, 200, "Bienvenidas enviadas", `Se ha enviado el correo de bienvenida a ${sent} de ${pending.length} suscriptores pendientes.`);
