@@ -16,8 +16,11 @@ const { z } = require("zod");
 const FEEDS = require("./feeds");
 const db = require("./db");
 
-const MAX_ITEMS_PER_FEED = 8; // titulares por fuente antes de resumir
-const ANTHROPIC_MODEL = "claude-opus-5-5";
+const MAX_ITEMS_PER_FEED = 5; // titulares por fuente antes de resumir (menos = más barato)
+const MAX_SUMMARY_CHARS = 160; // resumen de cada titular que se le pasa a Claude
+// Sonnet 5.5: la mitad de precio que Opus y de sobra para elegir y resumir noticias
+const ANTHROPIC_MODEL = "claude-sonnet-5-5";
+const PRICE_PER_MTOK = { input: 2, output: 10 }; // $ por millón de tokens (para el log de coste)
 const RESEND_BATCH_SIZE = 100; // máximo que admite /emails/batch de Resend
 
 // Secciones de la newsletter, en orden, y cuántas noticias lleva cada una
@@ -46,7 +49,7 @@ async function fetchHeadlines() {
         fuente: feed.name,
         categoria: feed.category,
         titulo: (item.title || "").trim(),
-        resumen: (item.contentSnippet || item.summary || "").trim().slice(0, 300),
+        resumen: (item.contentSnippet || item.summary || "").trim().slice(0, MAX_SUMMARY_CHARS),
         link: item.link || "",
       }));
     })
@@ -103,12 +106,16 @@ ${plan}
     max_tokens: 16000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default", // si el modelo rechaza la petición, la reintenta con otro automáticamente
-    output_config: { effort: "medium", format: zodOutputFormat(NewsletterSchema) },
+    output_config: { effort: "low", format: zodOutputFormat(NewsletterSchema) },
     system: systemPrompt,
     messages: [{ role: "user", content: `Titulares de hoy:\n\n${JSON.stringify(headlines)}` }],
   });
 
   if (response.stop_reason === "refusal") throw new Error("Claude rechazó generar la newsletter.");
+  const { input_tokens, output_tokens } = response.usage;
+  const cost = (input_tokens * PRICE_PER_MTOK.input + output_tokens * PRICE_PER_MTOK.output) / 1e6;
+  console.log(`Tokens: ${input_tokens} entrada / ${output_tokens} salida → coste aprox. ${cost.toFixed(3)} $`);
+
   if (response.stop_reason === "max_tokens") throw new Error("La respuesta de Claude se cortó (max_tokens).");
   if (!response.parsed_output) throw new Error("Claude no devolvió las noticias en el formato esperado");
   return response.parsed_output;
