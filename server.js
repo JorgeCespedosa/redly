@@ -22,6 +22,7 @@ const path = require("node:path");
 const db = require("./src/db");
 const FEEDS = require("./src/feeds");
 const { runDailySend, todayInMadrid } = require("./src/newsletter");
+const { notifyNewSubscriber } = require("./src/notify");
 
 const PORT = Number(process.env.PORT) || 3000;
 const SEND_TIME = process.env.SEND_TIME || "08:00";
@@ -113,6 +114,10 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { ok: false, error: "Tienes que aceptar la política de privacidad." });
       }
       const result = db.addSubscriber(body.email);
+      if (result.ok && !result.alreadySubscribed) {
+        // Aviso al administrador en segundo plano: no hace esperar al visitante
+        notifyNewSubscriber(body.email.trim().toLowerCase(), { resubscribed: !!result.resubscribed });
+      }
       return sendJson(res, result.ok ? 200 : 400, result);
     }
 
