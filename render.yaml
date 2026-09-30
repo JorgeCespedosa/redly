@@ -13,9 +13,7 @@ services:
       name: redly-data
       mountPath: /var/data
       sizeGB: 1
-    domains:
-      - redly.es
-      - www.redly.es
+    # Dominios (redly.es y www.redly.es): se añaden a mano en Settings > Custom Domains
     envVars:
       - key: DATA_DIR
         value: /var/data
