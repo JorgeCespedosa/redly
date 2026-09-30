@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Redly · Noticias sin ruido</title>
+  <meta name="description" content="Redly lee los principales periódicos por ti y cada mañana a las 8:00 te envía las noticias más destacadas del día en un solo correo. Gratis.">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="/marca/icono/redly-icono.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#CC0A1E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="nav-bar">
+    <div class="wrap nav">
+      <a class="logo" href="/" aria-label="Redly"><picture><source srcset="/marca/logo/redly-logo-claro.svg" media="(prefers-color-scheme: dark)"><img src="/marca/logo/redly-logo.svg" alt="Redly" height="40"></picture></a>
+      <nav class="nav-links">
+        <a class="link" href="#como-funciona">Cómo funciona</a>
+        <a class="btn btn-dark" href="#suscribirse">Suscríbete</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <span class="eyebrow"><span class="pulse"></span>Cada día a las 8:00</span>
+        <h1>Las noticias que importan, <em>antes del café.</em></h1>
+        <p class="lead">Redly lee <strong><span class="source-count">19</span> periódicos</strong> por ti y cada mañana te envía lo más destacado del día en un solo correo. Cinco minutos y estás al día.</p>
+
+        <form class="subscribe" id="suscribirse" novalidate>
+          <div class="field">
+            <input type="email" name="email" placeholder="tu@email.com" autocomplete="email" required aria-label="Tu email">
+            <button class="btn" type="submit">Suscribirme gratis</button>
+          </div>
+          <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <label class="consent">
+            <input type="checkbox" name="consent" required>
+            <span>Acepto recibir la newsletter diaria y la <a href="/privacidad.html">política de privacidad</a>. Puedes darte de baja cuando quieras.</span>
+          </label>
+          <p class="msg" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="meta"><span>Gratis</span><span>Sin spam</span><span>Baja en un clic</span></div>
+      </div>
+
+      <div class="preview" aria-hidden="true">
+        <div class="badge">📬 8:00 en tu bandeja</div>
+        <div class="mail">
+          <div class="mail-head">
+            <img class="avatar" src="/marca/icono/redly-icono-app.svg" alt="">
+            <div><b>Redly</b><small>Lo que hay que saber hoy</small></div>
+            <time>8:00</time>
+          </div>
+          <div class="mail-banner"><img src="/marca/logo/redly-logo.svg" alt="Redly" height="34"></div>
+          <div class="mail-body">
+            <h3>Lo que hay que saber hoy</h3>
+            <div class="story">
+              <span class="src">Economía · Expansión, Cinco Días</span>
+              <b>El BCE decide sobre los tipos de interés</b>
+              <p>Qué se espera, cómo afecta a tu hipoteca y qué dicen los analistas.</p>
+            </div>
+            <div class="story">
+              <span class="src">Internacional · BBC, The Guardian</span>
+              <b>Cumbre clave en Bruselas</b>
+              <p>Los líderes europeos buscan un acuerdo tras semanas de negociación.</p>
+            </div>
+            <div class="story">
+              <span class="src">Tecnología · Xataka</span>
+              <b>La IA llega a un nuevo sector</b>
+              <p>Lo que cambia para empresas y usuarios, explicado en dos frases.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section>
+      <div class="wrap">
+        <h2 class="section-title">Leemos a todos para que tú no tengas que hacerlo</h2>
+        <p class="section-lead">Cruzamos las portadas de medios nacionales, económicos e internacionales. Si varios cuentan lo mismo, te llega una sola vez, con todas las fuentes.</p>
+        <div class="sources" id="sources"></div>
+      </div>
+    </section>
+
+    <section id="como-funciona">
+      <div class="wrap">
+        <h2 class="section-title">Cómo funciona</h2>
+        <p class="section-lead">Sin apps, sin cuentas, sin algoritmos que te enganchen. Un correo al día y listo.</p>
+        <div class="steps">
+          <div class="step"><div class="num">01</div><h3>Te suscribes</h3><p>Deja tu email arriba. Solo eso: sin contraseñas ni registros.</p></div>
+          <div class="step"><div class="num">02</div><h3>Leemos la prensa</h3><p>Cada madrugada revisamos las portadas de todos los periódicos y elegimos lo más relevante.</p></div>
+          <div class="step"><div class="num">03</div><h3>A las 8:00, en tu correo</h3><p>Entre 8 y 10 noticias, resumidas en 2-3 frases y con enlace a la fuente original.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap faq">
+        <h2 class="section-title">Preguntas frecuentes</h2>
+        <details><summary>¿Cuánto cuesta?</summary><p>Nada. Redly es gratis.</p></details>
+        <details><summary>¿Cómo se eligen las noticias?</summary><p>Reunimos los titulares de todos los periódicos y una IA selecciona las noticias con más impacto y actualidad, evitando repetir temas. Cada resumen enlaza a la noticia original para que puedas leerla completa.</p></details>
+        <details><summary>¿Puedo darme de baja?</summary><p>Sí, en cualquier momento. Cada correo lleva un enlace "Darme de baja" al final: un clic y no vuelves a recibir nada.</p></details>
+        <details><summary>¿Qué hacéis con mi email?</summary><p>Solo lo usamos para enviarte la newsletter. No lo vendemos ni lo compartimos con nadie.</p></details>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="wrap">
+        <h2 class="section-title">Mañana a las 8, empieza informado</h2>
+        <p class="section-lead" style="margin-inline:auto">Únete gratis. Te llevará diez segundos.</p>
+        <form class="subscribe" novalidate>
+          <div class="field">
+            <input type="email" name="email" placeholder="tu@email.com" autocomplete="email" required aria-label="Tu email">
+            <button class="btn" type="submit">Suscribirme gratis</button>
+          </div>
+          <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <label class="consent">
+            <input type="checkbox" name="consent" required>
+            <span>Acepto recibir la newsletter diaria y la <a href="/privacidad.html">política de privacidad</a>.</span>
+          </label>
+          <p class="msg" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span><a class="logo" href="/" aria-label="Redly"><picture><source srcset="/marca/logo/redly-logo-claro.svg" media="(prefers-color-scheme: dark)"><img src="/marca/logo/redly-logo.svg" alt="Redly" height="26"></picture></a></span>
+      <span>© <span id="year"></span> Redly · <a href="/privacidad.html">Privacidad</a></span>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // Periódicos (vienen de src/feeds.js a través de /api/sources)
+    const ORDER = ["España", "Economía", "Internacional", "Tecnología", "Deportes"];
+    fetch("/api/sources")
+      .then((r) => r.json())
+      .then((sources) => {
+        document.querySelectorAll(".source-count").forEach((el) => (el.textContent = sources.length));
+        const groups = {};
+        sources.forEach((s) => (groups[s.category] ||= []).push(s.name));
+        const cats = Object.keys(groups).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+        document.getElementById("sources").innerHTML = cats
+          .map((c) => `<div class="source-group"><h4>${c}</h4><div class="chips">${groups[c].map((n) => `<span class="chip">${n}</span>`).join("")}</div></div>`)
+          .join("");
+      })
+      .catch(() => {});
+
+    // Formularios de suscripción
+    document.querySelectorAll("form.subscribe").forEach((form) => {
+      const msg = form.querySelector(".msg");
+      const btn = form.querySelector("button");
+      const show = (text, ok) => { msg.textContent = text; msg.className = "msg " + (ok ? "ok" : "err"); };
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = form.email.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return show("Revisa tu email, parece que no es válido.", false);
+        if (!form.consent.checked) return show("Marca la casilla para aceptar la política de privacidad.", false);
+
+        btn.disabled = true;
+        try {
+          const res = await fetch("/api/subscribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, consent: true, website: form.website.value }),
+          });
+          const data = await res.json();
+          if (!data.ok) return show(data.error || "Algo ha fallado. Inténtalo de nuevo.", false);
+          form.email.value = "";
+          show(
+            data.alreadySubscribed ? "Ya estabas suscrito. ¡Nos vemos mañana a las 8!"
+              : data.resubscribed ? "¡Bienvenido de vuelta! Mañana a las 8 tienes tu resumen."
+              : "¡Listo! Mañana a las 8:00 recibirás tu primer Redly. 📬",
+            true
+          );
+        } catch {
+          show("No hemos podido conectar. Inténtalo de nuevo.", false);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

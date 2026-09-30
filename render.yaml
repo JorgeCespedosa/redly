@@ -1,0 +1,33 @@
+# Blueprint de Render: https://render.com/docs/blueprint-spec
+# En Render: New > Blueprint > elige este repositorio.
+services:
+  - type: web
+    name: redly
+    runtime: node
+    plan: starter            # siempre encendido (el gratuito se duerme y no enviaría a las 8:00)
+    region: frankfurt        # la más cercana a España
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    disk:                    # disco persistente: aquí vive la base de datos de suscriptores
+      name: redly-data
+      mountPath: /var/data
+      sizeGB: 1
+    domains:
+      - redly.es
+      - www.redly.es
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: PUBLIC_URL
+        value: https://redly.es
+      - key: NEWSLETTER_FROM
+        value: Redly <redaccion@redly.es>
+      - key: SEND_TIME
+        value: "08:00"
+      - key: ADMIN_KEY
+        generateValue: true  # Render genera una clave larga y aleatoria
+      - key: ANTHROPIC_API_KEY
+        sync: false          # Render te la pedirá al crear el servicio
+      - key: RESEND_API_KEY
+        sync: false

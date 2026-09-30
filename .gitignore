@@ -1,0 +1,14 @@
+# Dependencias
+node_modules/
+
+# Secretos: NUNCA subir .env (usa .env.example como plantilla)
+.env
+
+# Base de datos local de suscriptores
+data/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

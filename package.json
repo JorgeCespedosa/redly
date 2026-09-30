@@ -1,0 +1,21 @@
+{
+  "name": "redly",
+  "version": "1.0.0",
+  "description": "Redly: las noticias más destacadas del día en tu correo, cada mañana a las 8.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "send": "node index.js"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.129.0",
+    "rss-parser": "^3.13.0",
+    "zod": "^4.6.5"
+  }
+}
