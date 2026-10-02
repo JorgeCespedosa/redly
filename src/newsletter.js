@@ -69,6 +69,22 @@ async function fetchHeadlines() {
 // nosotros las pintamos con la plantilla (así el diseño siempre es el mismo)
 const NewsletterSchema = z.object({
   intro: z.string().describe("Una frase de bienvenida que resuma el tono del día (máx. 25 palabras)."),
+  comparisons: z
+    .array(
+      z.object({
+        topic: z.string().describe("El tema en pocas palabras, p. ej. «Reforma de la vivienda»."),
+        headlines: z
+          .array(
+            z.object({
+              source: z.string().describe("Nombre del medio, exactamente como aparece en la lista."),
+              title: z.string().describe("Titular COPIADO LITERALMENTE de la lista, sin cambiar ni una palabra."),
+            })
+          )
+          .describe("Entre 2 y 4 titulares de medios distintos sobre el mismo tema."),
+        common: z.string().describe("Una frase con los hechos en los que coinciden todos los medios, sin valoraciones."),
+      })
+    )
+    .describe("Cómo lo cuenta cada uno: 3 noticias del día contadas por varios medios con enfoques distintos."),
   sections: z.array(
     z.object({
       name: z.enum(SECTIONS.map((s) => s.name)),
@@ -99,7 +115,13 @@ ${plan}
 - Cada noticia va en una única sección. Descarta contenido patrocinado, ofertas y horóscopos.
 - Puedes usar titulares de cualquier fuente para cualquier sección si encaja mejor (p. ej. una noticia internacional de El País).
 - Escribe en español (traduce si la fuente está en inglés), con tono claro y neutral.
-- Resúmenes breves: como mucho 2-3 frases cortas (unas 50 palabras). El lector tiene el enlace para ampliar.`;
+- Resúmenes breves: como mucho 2-3 frases cortas (unas 50 palabras). El lector tiene el enlace para ampliar.
+
+Además, en "comparisons" ("Cómo lo cuenta cada uno") elige 3 noticias importantes del día que varios medios titulen de forma distinta:
+- Las 3 deben ser de asuntos distintos: no elijas dos aspectos del mismo tema.
+- Copia cada titular literalmente de la lista, con el nombre del medio tal cual. No inventes, resumas ni retoques titulares.
+- Usa solo medios en español y elige medios de líneas editoriales diferentes para que se aprecie el contraste de enfoques.
+- En "common" escribe solo hechos en los que coinciden todos, sin opinar ni juzgar qué medio tiene razón.`;
 
   const response = await client.beta.messages.parse({
     model: ANTHROPIC_MODEL,
@@ -118,7 +140,34 @@ ${plan}
 
   if (response.stop_reason === "max_tokens") throw new Error("La respuesta de Claude se cortó (max_tokens).");
   if (!response.parsed_output) throw new Error("Claude no devolvió las noticias en el formato esperado");
-  return response.parsed_output;
+
+  const content = response.parsed_output;
+  content.comparisons = verifiedComparisons(content.comparisons, headlines);
+  return content;
+}
+
+/**
+ * Solo se publican titulares que existen tal cual en los RSS de ese medio:
+ * así nunca se atribuye a un periódico un titular que no ha escrito.
+ * Se descartan las comparativas que se quedan con menos de 2 medios.
+ */
+function verifiedComparisons(comparisons, headlines) {
+  const norm = (t) => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const real = new Set(headlines.map((h) => `${norm(h.fuente)}|${norm(h.titulo)}`));
+
+  return (comparisons || [])
+    .map((c) => {
+      const seen = new Set();
+      const ok = (c.headlines || []).filter((h) => {
+        const key = norm(h.source);
+        if (seen.has(key) || !real.has(`${key}|${norm(h.title)}`)) return false;
+        seen.add(key);
+        return true;
+      });
+      return { ...c, headlines: ok.slice(0, 4) };
+    })
+    .filter((c) => c.headlines.length >= 2)
+    .slice(0, 3);
 }
 
 // --- 3. Plantilla del email -------------------------------------------
@@ -162,7 +211,7 @@ function renderNewsletter(content) {
 }
 
 /** Bloque de noticias: fecha, "Lo que hay que saber hoy", intro y secciones. */
-function renderIssue({ intro, sections }) {
+function renderIssue({ intro, sections, comparisons }) {
   const today = new Date().toLocaleDateString("es-ES", {
     weekday: "long",
     day: "numeric",
@@ -202,9 +251,44 @@ function renderIssue({ intro, sections }) {
         <p style="margin:0 0 6px;font:13px Arial,Helvetica,sans-serif;color:#8a8279">${esc(today.charAt(0).toUpperCase() + today.slice(1))}</p>
         <h1 style="margin:0 0 10px;font:bold 28px/1.2 Georgia,serif;color:${INK}">Lo que hay que saber hoy</h1>
         <p style="margin:0;font:16px/1.6 Arial,Helvetica,sans-serif;color:#6b645c">${esc(intro)}</p>
-      </td></tr>
+      </td></tr>${renderComparisons(comparisons)}
       <tr><td style="padding:0 32px 16px;background:#ffffff">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${sectionsHtml}</table>
+      </td></tr>`;
+}
+
+/** "Cómo lo cuenta cada uno": la misma noticia titulada por varios medios. */
+function renderComparisons(comparisons) {
+  if (!comparisons?.length) return "";
+
+  const items = comparisons
+    .map(
+      (c, i) => `
+          <tr><td style="padding:${i === 0 ? "18px" : "20px"} 0 0">
+            <p style="margin:0 0 10px;font:bold 17px/1.3 Georgia,serif;color:${INK}">${esc(c.topic)}</p>
+            ${c.headlines
+              .map(
+                (h) => `
+            <p style="margin:0 0 8px;padding-left:12px;border-left:3px solid #d9d1c5;font:14px/1.5 Arial,Helvetica,sans-serif;color:#3d3833">
+              <span style="font-size:11px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;color:#8a8279">${esc(h.source)}</span><br>
+              «${esc(h.title)}»
+            </p>`
+              )
+              .join("")}
+            <p style="margin:10px 0 0;font:14px/1.5 Arial,Helvetica,sans-serif;color:#3d3833"><b style="color:${RED}">En lo que coinciden:</b> ${esc(c.common)}</p>
+          </td></tr>`
+    )
+    .join("");
+
+  return `
+      <tr><td style="padding:20px 32px 8px;background:#ffffff">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CREAM};border-radius:10px">
+          <tr><td style="padding:22px 22px 24px">
+            <span style="font:bold 12px/1 Arial,Helvetica,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:${RED}">⚖️&nbsp; Cómo lo cuenta cada uno</span>
+            <p style="margin:8px 0 0;font:13px/1.5 Arial,Helvetica,sans-serif;color:#8a8279">La misma noticia, titulada por distintos medios. Tú decides.</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items}</table>
+          </td></tr>
+        </table>
       </td></tr>`;
 }
 
