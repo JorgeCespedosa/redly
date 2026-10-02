@@ -105,6 +105,22 @@ section { padding: 80px 0; border-top: 1px solid var(--line); }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; }
 .chip { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; font: 600 16px var(--serif); }
 
+/* "Cómo lo cuenta cada uno" */
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.compare .eyebrow { margin-bottom: 14px; }
+.compare .section-lead { margin-bottom: 20px; }
+.compare-points { margin: 0; padding: 0; list-style: none; }
+.compare-points li { position: relative; padding-left: 26px; margin: 8px 0; color: var(--muted); }
+.compare-points li::before { content: "✓"; position: absolute; left: 0; color: var(--red); font-weight: 700; }
+.compare-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; box-shadow: 0 30px 60px -30px rgba(40, 20, 10, .3); }
+.compare-label { font: 700 12px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--red); }
+.compare-card h3 { font: 600 22px/1.25 var(--serif); margin: 14px 0 16px; }
+.compare-card blockquote { margin: 0 0 12px; padding-left: 14px; border-left: 3px solid var(--line); font-size: 15px; line-height: 1.5; }
+.compare-card cite { display: block; font: 700 11px/1.6 var(--sans); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.compare-common { margin: 16px 0 0; font-size: 15px; }
+.compare-common b { color: var(--red); }
+.compare-note { margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
 .step .num { font: 600 40px/1 var(--serif); color: var(--red); }
@@ -133,6 +149,8 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
 .simple-page .btn { margin-top: 16px; }
 
 @media (max-width: 860px) {
+  .compare { grid-template-columns: 1fr; gap: 32px; }
+  .compare-card { padding: 22px; }
   .hero { grid-template-columns: 1fr; gap: 48px; padding-top: 32px; padding-bottom: 64px; }
   .mail { transform: none; }
   .badge { left: 8px; }
