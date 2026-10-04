@@ -107,6 +107,14 @@ function getIssue(day) {
   return row ? JSON.parse(row.content) : null;
 }
 
+/** Noticias publicadas los `limit` días anteriores a `day` (para no repetirlas). */
+function recentIssues(day, limit = 3) {
+  return db
+    .prepare("SELECT day, content FROM issues WHERE day < ? ORDER BY day DESC LIMIT ?")
+    .all(day, limit)
+    .map((r) => ({ day: r.day, content: JSON.parse(r.content) }));
+}
+
 function saveIssue(day, content) {
   db.prepare("INSERT OR REPLACE INTO issues (day, content) VALUES (?, ?)").run(day, JSON.stringify(content));
 }
@@ -131,6 +139,7 @@ module.exports = {
   alreadySentOn,
   recordSend,
   getIssue,
+  recentIssues,
   saveIssue,
   unwelcomedSubscribers,
   markWelcomed,

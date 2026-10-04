@@ -23,14 +23,23 @@ const ANTHROPIC_MODEL = "claude-sonnet-5-5";
 const PRICE_PER_MTOK = { input: 2, output: 10 }; // $ por millón de tokens (para el log de coste)
 const RESEND_BATCH_SIZE = 100; // máximo que admite /emails/batch de Resend
 
-// Secciones de la newsletter, en orden, y cuántas noticias lleva cada una
+// Secciones de la newsletter, en orden, y el MÁXIMO de noticias de cada una.
+// Si un día no hay nada nuevo en una sección, no sale.
 const SECTIONS = [
-  { name: "España", emoji: "📰", count: "4" },
-  { name: "Internacional", emoji: "🌍", count: "4" },
-  { name: "Economía", emoji: "📈", count: "3" },
-  { name: "Tecnología", emoji: "💡", count: "3" },
-  { name: "Deportes", emoji: "⚽", count: "3" },
+  { name: "España", emoji: "📰", max: 3 },
+  { name: "Internacional", emoji: "🌍", max: 3 },
+  { name: "Economía", emoji: "📈", max: 2 },
+  { name: "Tecnología", emoji: "💡", max: 2 },
+  { name: "Deportes", emoji: "⚽", max: 2 },
 ];
+const MAX_STORIES = { weekday: 12, weekend: 9 }; // total de noticias en las secciones
+const MAX_HEADLINE_AGE_HOURS = 36; // titulares más antiguos no se tienen en cuenta
+const RECENT_DAYS = 3; // no repetir lo publicado estos días, salvo novedad real
+
+function isWeekendInMadrid() {
+  const day = new Date().toLocaleDateString("en-GB", { timeZone: "Europe/Madrid", weekday: "short" });
+  return day === "Sat" || day === "Sun";
+}
 
 /** Fecha de hoy en Madrid como YYYY-MM-DD. */
 function todayInMadrid() {
@@ -42,10 +51,18 @@ function todayInMadrid() {
 async function fetchHeadlines() {
   const parser = new Parser({ timeout: 10000, headers: { "User-Agent": "Mozilla/5.0 (Redly newsletter)" } });
 
+  // Algunos RSS mantienen noticias de hace días: se descartan antes de coger
+  // los titulares de cada medio (los que no traen fecha se mantienen)
+  const minTime = Date.now() - MAX_HEADLINE_AGE_HOURS * 60 * 60 * 1000;
+  const isFresh = (item) => {
+    const t = Date.parse(item.isoDate || item.pubDate || "");
+    return Number.isNaN(t) || t >= minTime;
+  };
+
   const results = await Promise.allSettled(
     FEEDS.map(async (feed) => {
       const parsed = await parser.parseURL(feed.url);
-      return (parsed.items || []).slice(0, MAX_ITEMS_PER_FEED).map((item) => ({
+      return (parsed.items || []).filter(isFresh).slice(0, MAX_ITEMS_PER_FEED).map((item) => ({
         fuente: feed.name,
         categoria: feed.category,
         titulo: (item.title || "").trim(),
@@ -84,7 +101,7 @@ const NewsletterSchema = z.object({
         common: z.string().describe("Una frase con los hechos en los que coinciden todos los medios, sin valoraciones."),
       })
     )
-    .describe("Cómo lo cuenta cada uno: 3 noticias del día contadas por varios medios con enfoques distintos."),
+    .describe("Cómo lo cuenta cada uno: entre 1 y 3 noticias, de asuntos distintos, contadas por varios medios."),
   sections: z.array(
     z.object({
       name: z.enum(SECTIONS.map((s) => s.name)),
@@ -100,28 +117,53 @@ const NewsletterSchema = z.object({
   ),
 });
 
-async function selectStories(headlines) {
+/** Lo publicado los días anteriores, en líneas compactas para el encargo. */
+function recentAsText(recent) {
+  const lines = [];
+  for (const { day, content } of recent) {
+    for (const c of content.comparisons || []) lines.push(`[${day}] Comparativa: ${c.topic}`);
+    for (const s of content.sections || []) {
+      for (const story of s.stories || []) lines.push(`[${day}] ${s.name}: ${story.title}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+async function selectStories(headlines, recent = []) {
   if (!process.env.ANTHROPIC_API_KEY) throw new Error("Falta la variable de entorno ANTHROPIC_API_KEY");
   const client = new Anthropic();
 
-  const plan = SECTIONS.map((s) => `- ${s.name}: ${s.count} noticias`).join("\n");
-  const systemPrompt = `Eres el editor jefe de Redly, una newsletter diaria de noticias en español. Recibes los titulares de hoy de muchos periódicos (cada uno con su categoría) y eliges lo más relevante del día.
+  const weekend = isWeekendInMadrid();
+  const maxTotal = weekend ? MAX_STORIES.weekend : MAX_STORIES.weekday;
+  const plan = SECTIONS.map((s) => `- ${s.name}: hasta ${s.max}`).join("\n");
+  const systemPrompt = `Eres el editor jefe de Redly, una newsletter diaria de noticias en español cuyo lema es «noticias sin ruido». Recibes los titulares de hoy de muchos periódicos y eliges solo lo que un lector informado necesita saber hoy.
 
-Cubre todas estas secciones, con este número de noticias:
+Secciones y número MÁXIMO de noticias de cada una:
 ${plan}
+En total, como mucho ${maxTotal} noticias${weekend ? " (es fin de semana: hay menos actualidad, apunta a 8)" : ""}. Menos es mejor que rellenar.
 
-- Elige por relevancia e impacto: lo que un lector informado debería saber hoy.
+Reglas de selección:
+- Nunca rellenes. Si una sección no tiene ninguna noticia nueva y relevante, déjala sin noticias: es más honesto que rellenarla.
+- No repitas noticias ya publicadas en los días anteriores (lista de abajo) salvo que haya una novedad real; en ese caso, cuenta solo lo nuevo.
+- Un mismo asunto (p. ej. la vivienda) no puede ocupar más de 2 piezas en todo el correo, contando comparativas y noticias. Aunque sea el tema del día, el lector necesita variedad.
 - Si varios medios cuentan lo mismo, es una sola noticia con todas sus fuentes.
-- Cada noticia va en una única sección. Descarta contenido patrocinado, ofertas y horóscopos.
+- Cada noticia va en una única sección. Descarta contenido patrocinado, ofertas, horóscopos y artículos de opinión.
 - Puedes usar titulares de cualquier fuente para cualquier sección si encaja mejor (p. ej. una noticia internacional de El País).
 - Escribe en español (traduce si la fuente está en inglés), con tono claro y neutral.
 - Resúmenes breves: como mucho 2-3 frases cortas (unas 50 palabras). El lector tiene el enlace para ampliar.
 
-Además, en "comparisons" ("Cómo lo cuenta cada uno") elige 3 noticias importantes del día que varios medios titulen de forma distinta:
-- Las 3 deben ser de asuntos distintos: no elijas dos aspectos del mismo tema.
+«Cómo lo cuenta cada uno» (comparisons): entre 1 y 3 noticias del día que varios medios titulen con enfoques claramente distintos.
+- Cada una de un asunto distinto: nunca dos aspectos del mismo tema.
+- Una noticia que va en una comparativa NO se repite en las secciones de abajo.
 - Copia cada titular literalmente de la lista, con el nombre del medio tal cual. No inventes, resumas ni retoques titulares.
-- Usa solo medios en español y elige medios de líneas editoriales diferentes para que se aprecie el contraste de enfoques.
-- En "common" escribe solo hechos en los que coinciden todos, sin opinar ni juzgar qué medio tiene razón.`;
+- Usa solo medios en español y elige medios de líneas editoriales diferentes para que se aprecie el contraste.
+- En "common" escribe solo hechos en los que coinciden todos, sin opinar ni juzgar qué medio tiene razón.
+- Si no hay contraste real, pon menos comparativas: una buena vale más que tres flojas.`;
+
+  const recentText = recentAsText(recent);
+  const userContent =
+    `Titulares de hoy:\n\n${JSON.stringify(headlines)}` +
+    (recentText ? `\n\nYa publicado en los días anteriores (no lo repitas salvo novedad real):\n${recentText}` : "");
 
   const response = await client.beta.messages.parse({
     model: ANTHROPIC_MODEL,
@@ -130,7 +172,7 @@ Además, en "comparisons" ("Cómo lo cuenta cada uno") elige 3 noticias importan
     fallbacks: "default", // si el modelo rechaza la petición, la reintenta con otro automáticamente
     output_config: { effort: "low", format: zodOutputFormat(NewsletterSchema) },
     system: systemPrompt,
-    messages: [{ role: "user", content: `Titulares de hoy:\n\n${JSON.stringify(headlines)}` }],
+    messages: [{ role: "user", content: userContent }],
   });
 
   if (response.stop_reason === "refusal") throw new Error("Claude rechazó generar la newsletter.");
@@ -143,31 +185,74 @@ Además, en "comparisons" ("Cómo lo cuenta cada uno") elige 3 noticias importan
 
   const content = response.parsed_output;
   content.comparisons = verifiedComparisons(content.comparisons, headlines);
+  content.sections = editorialFilters(content, recent, maxTotal);
   return content;
 }
+
+const norm = (t) => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
 
 /**
  * Solo se publican titulares que existen tal cual en los RSS de ese medio:
  * así nunca se atribuye a un periódico un titular que no ha escrito.
+ * A cada titular se le añade su enlace (sirve para no repetir la noticia abajo).
  * Se descartan las comparativas que se quedan con menos de 2 medios.
  */
 function verifiedComparisons(comparisons, headlines) {
-  const norm = (t) => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
-  const real = new Set(headlines.map((h) => `${norm(h.fuente)}|${norm(h.titulo)}`));
+  const real = new Map(headlines.map((h) => [`${norm(h.fuente)}|${norm(h.titulo)}`, h.link]));
 
   return (comparisons || [])
     .map((c) => {
       const seen = new Set();
-      const ok = (c.headlines || []).filter((h) => {
-        const key = norm(h.source);
-        if (seen.has(key) || !real.has(`${key}|${norm(h.title)}`)) return false;
-        seen.add(key);
-        return true;
-      });
+      const ok = [];
+      for (const h of c.headlines || []) {
+        const source = norm(h.source);
+        const key = `${source}|${norm(h.title)}`;
+        if (seen.has(source) || !real.has(key)) continue;
+        seen.add(source);
+        ok.push({ ...h, link: real.get(key) });
+      }
       return { ...c, headlines: ok.slice(0, 4) };
     })
     .filter((c) => c.headlines.length >= 2)
     .slice(0, 3);
+}
+
+/**
+ * Reglas que no se dejan solo en manos de Claude:
+ * - una noticia de una comparativa no se repite en las secciones;
+ * - no se repite una noticia (mismo enlace) publicada los días anteriores;
+ * - máximo por sección y total; las secciones vacías no salen.
+ */
+function editorialFilters(content, recent, maxTotal) {
+  const usedLinks = new Set();
+  for (const c of content.comparisons || []) for (const h of c.headlines) if (h.link) usedLinks.add(h.link);
+  for (const { content: old } of recent) {
+    for (const s of old.sections || []) for (const story of s.stories || []) if (story.link) usedLinks.add(story.link);
+  }
+
+  const maxBySection = Object.fromEntries(SECTIONS.map((s) => [s.name, s.max]));
+  let dropped = 0;
+  const sections = (content.sections || [])
+    .map((s) => {
+      const fresh = (s.stories || []).filter((story) => {
+        const repeated = usedLinks.has(story.link);
+        if (repeated) dropped++;
+        else usedLinks.add(story.link); // tampoco dos veces el mismo enlace hoy
+        return !repeated;
+      });
+      return { ...s, stories: fresh.slice(0, maxBySection[s.name] ?? 2) };
+    })
+    .filter((s) => s.stories.length > 0);
+
+  // Tope total: se recorta de la sección con más noticias, empezando por la última de cada una
+  let total = sections.reduce((n, s) => n + s.stories.length, 0);
+  while (total > maxTotal) {
+    const biggest = sections.reduce((a, b) => (b.stories.length > a.stories.length ? b : a));
+    biggest.stories.pop();
+    total--;
+  }
+  if (dropped) console.log(`Filtro editorial: ${dropped} noticia(s) repetida(s) descartada(s).`);
+  return sections.filter((s) => s.stories.length > 0);
 }
 
 // --- 3. Plantilla del email -------------------------------------------
@@ -397,7 +482,9 @@ async function buildContent() {
   if (headlines.length === 0) throw new Error("No se pudo descargar ningún titular. Revisa src/feeds.js.");
 
   console.log("Pidiendo a Claude que elija las noticias...");
-  const content = await selectStories(headlines);
+  const recent = db.recentIssues(todayInMadrid(), RECENT_DAYS);
+  if (recent.length) console.log(`Memoria: ${recent.length} día(s) anteriores para no repetir (${recent.map((r) => r.day).join(", ")}).`);
+  const content = await selectStories(headlines, recent);
   const counts = (content.sections || []).map((s) => `${s.name}: ${s.stories?.length || 0}`).join(", ");
   console.log(`Noticias elegidas → ${counts}`);
   return content;
