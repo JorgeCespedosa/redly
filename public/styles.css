@@ -79,6 +79,9 @@ a { color: inherit; }
   padding-bottom: 72px;
 }
 .lead-col { padding-right: 56px; border-right: 1px solid var(--hairline); }
+/* Sin edición del día, la portada ocupa todo el ancho */
+.front:has(.edition[hidden]) { grid-template-columns: 1fr; }
+.front:has(.edition[hidden]) .lead-col { padding-right: 0; border-right: 0; }
 h1 {
   margin: 0 0 24px;
   font: 600 clamp(44px, 6.4vw, 84px)/.98 var(--serif);

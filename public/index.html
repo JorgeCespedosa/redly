@@ -56,12 +56,11 @@
         </form>
       </div>
 
-      <aside class="edition" aria-labelledby="edition-title">
+      <!-- Solo se muestra cuando hay titulares reales de la última edición -->
+      <aside class="edition" id="edition" aria-labelledby="edition-title" hidden>
         <p class="kicker" id="edition-title">En la edición de hoy</p>
         <p class="edition-date" id="edition-date"></p>
-        <ol class="edition-list" id="edition-list">
-          <li><span class="sec">Economía</span><b>La inflación de la zona euro sube al 3,8 %, máximo de tres años</b><span class="src">El Español · Expansión · Cinco Días</span></li>
-        </ol>
+        <ol class="edition-list" id="edition-list"></ol>
         <p class="edition-more">Y el resto, en tu correo a las 8:00.</p>
       </aside>
     </section>
@@ -119,7 +118,7 @@
       </div>
       <dl class="faq-list">
         <div><dt>¿Cuánto cuesta?</dt><dd>Nada. Redly es gratis.</dd></div>
-        <div><dt>¿Cómo se eligen las noticias?</dt><dd>Reunimos los titulares de todos los periódicos y una IA selecciona lo de más impacto, sin repetir lo que ya te contamos los días anteriores. Cada noticia enlaza a la original.</dd></div>
+        <div><dt>¿Cómo se eligen las noticias?</dt><dd>Revisamos los titulares de todos los periódicos y seleccionamos lo de más impacto, sin repetir lo que ya te contamos los días anteriores. Cada noticia enlaza a la original.</dd></div>
         <div><dt>¿Puedo darme de baja?</dt><dd>Sí, cuando quieras. Cada correo lleva al final un enlace para darte de baja con un clic.</dd></div>
         <div><dt>¿Qué hacéis con mi correo?</dt><dd>Solo lo usamos para enviarte la newsletter. No lo vendemos ni lo compartimos con nadie.</dd></div>
       </dl>
@@ -163,28 +162,17 @@
     document.getElementById("year").textContent = new Date().getFullYear();
     document.getElementById("today").textContent = longDate(new Date());
 
-    // Edición de hoy (titulares reales de la última newsletter)
+    // Edición de hoy: titulares reales de la última newsletter. Si no hay, el bloque no aparece.
     fetch("/api/today")
       .then((r) => r.json())
       .then((d) => {
-        if (!d.ok) return;
-        const day = new Date(d.day + "T12:00:00");
-        document.getElementById("edition-date").textContent = longDate(day);
-        if (d.stories?.length) {
-          document.getElementById("edition-list").innerHTML = d.stories
-            .slice(0, 5)
-            .map((s) => `<li><span class="sec">${esc(s.section)}</span><a href="${esc(s.link)}" target="_blank" rel="noopener"><b>${esc(s.title)}</b></a><span class="src">${esc(s.sources.join(" · "))}</span></li>`)
-            .join("");
-        }
-        const c = d.comparison;
-        if (c?.headlines?.length >= 2) {
-          document.getElementById("compare-topic").textContent = c.topic;
-          document.getElementById("compare-cols").innerHTML = c.headlines
-            .map((h) => `<blockquote><cite>${esc(h.source)}</cite><p>${esc(h.title)}</p></blockquote>`)
-            .join("");
-          document.getElementById("compare-common").textContent = c.common;
-          document.getElementById("compare-note").textContent = `De la edición del ${day.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}.`;
-        }
+        if (!d.ok || !d.stories?.length) return;
+        document.getElementById("edition-date").textContent = longDate(new Date(d.day + "T12:00:00"));
+        document.getElementById("edition-list").innerHTML = d.stories
+          .slice(0, 5)
+          .map((s) => `<li><span class="sec">${esc(s.section)}</span><a href="${esc(s.link)}" target="_blank" rel="noopener"><b>${esc(s.title)}</b></a><span class="src">${esc(s.sources.join(" · "))}</span></li>`)
+          .join("");
+        document.getElementById("edition").hidden = false;
       })
       .catch(() => {});
 
