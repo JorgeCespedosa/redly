@@ -26,11 +26,11 @@ const RESEND_BATCH_SIZE = 100; // máximo que admite /emails/batch de Resend
 // Secciones de la newsletter, en orden, y el MÁXIMO de noticias de cada una.
 // Si un día no hay nada nuevo en una sección, no sale.
 const SECTIONS = [
-  { name: "España", emoji: "📰", max: 3 },
-  { name: "Internacional", emoji: "🌍", max: 3 },
-  { name: "Economía", emoji: "📈", max: 2 },
-  { name: "Tecnología", emoji: "💡", max: 2 },
-  { name: "Deportes", emoji: "⚽", max: 2 },
+  { name: "España", max: 3 },
+  { name: "Internacional", max: 3 },
+  { name: "Economía", max: 2 },
+  { name: "Tecnología", max: 2 },
+  { name: "Deportes", max: 2 },
 ];
 const MAX_STORIES = { weekday: 12, weekend: 9 }; // total de noticias en las secciones
 const MAX_HEADLINE_AGE_HOURS = 36; // titulares más antiguos no se tienen en cuenta
@@ -256,10 +256,19 @@ function editorialFilters(content, recent, maxTotal) {
 }
 
 // --- 3. Plantilla del email -------------------------------------------
+// Mismo lenguaje que la web: fondo crema continuo, cabecera de diario,
+// filetes negros entre secciones y etiquetas rojas en versalitas.
 
 const RED = "#CC0A1E"; // rojo de marca
-const CREAM = "#F7F3EC"; // fondo crema de marca
+const PAPER = "#F7F3EC"; // crema de marca
+const PAPER_2 = "#EFE9DF"; // crema algo más oscuro (franja de la comparativa)
 const INK = "#141414";
+const INK_2 = "#3A3631";
+const MUTED = "#6F6860";
+const HAIRLINE = "#D8D0C3";
+// Newsreader/Archivo cargan en Apple Mail y iOS; Gmail y Outlook usan Georgia/Arial
+const SERIF = "'Newsreader',Georgia,'Times New Roman',serif";
+const SANS = "'Archivo','Helvetica Neue',Arial,Helvetica,sans-serif";
 
 function publicUrl() {
   return (process.env.PUBLIC_URL || "http://localhost:3000").replace(/\/$/, "");
@@ -277,17 +286,38 @@ function safeUrl(url) {
   return /^https?:\/\//i.test(url || "") ? esc(url) : "#";
 }
 
+/** Etiqueta roja en versalitas. */
+function kicker(text, extra = "") {
+  return `<p style="margin:0;font:bold 11px/1.4 ${SANS};letter-spacing:2px;text-transform:uppercase;color:${RED};${extra}">${text}</p>`;
+}
+
 /** Logotipo en PNG (los clientes de correo no se llevan bien con SVG). Si se bloquean
  *  las imágenes, el texto alternativo se ve como "Redly" en serif negrita. */
 function logoImg(file, width, fontSize) {
   return `<img src="${publicUrl()}/email/${file}" width="${width}" alt="Redly"
-    style="display:block;margin:0 auto;border:0;width:${width}px;max-width:100%;height:auto;font:bold ${fontSize}px Georgia,serif;color:${INK}">`;
+    style="display:block;margin:0 auto;border:0;width:${width}px;max-width:100%;height:auto;font:bold ${fontSize}px ${SERIF};color:${INK}">`;
 }
 
-/** Franja crema con el logotipo (primera fila de todos los correos). */
+/** Cabecera de diario: franja con la fecha, logotipo y lema entre filetes. */
 function renderHeader() {
+  const today = new Date().toLocaleDateString("es-ES", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Madrid",
+  });
   return `
-      <tr><td align="center" style="padding:32px 24px;background:${CREAM}">${logoImg("redly-logo-800.png", 200, 36)}</td></tr>`;
+      <tr><td class="px" style="padding:16px 32px 12px;border-bottom:1px solid ${INK}">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          <td style="font:600 12px/1.3 ${SANS};color:${INK_2}">${esc(today.charAt(0).toUpperCase() + today.slice(1))}</td>
+          <td align="right" style="font:12px/1.3 ${SANS};color:${MUTED}">Edición de las 8:00</td>
+        </tr></table>
+      </td></tr>
+      <tr><td align="center" style="padding:30px 32px 0">${logoImg("redly-logo-800.png", 220, 40)}</td></tr>
+      <tr><td class="px" style="padding:18px 32px 0">
+        <p style="margin:0;padding:9px 0;border-top:3px solid ${INK};border-bottom:1px solid ${INK};text-align:center;font:italic 15px/1.2 ${SERIF};color:${INK_2}">Noticias sin ruido</p>
+      </td></tr>`;
 }
 
 /** Cabecera y noticias del email (filas de la tabla principal, sin el pie). */
@@ -295,15 +325,8 @@ function renderNewsletter(content) {
   return renderHeader() + renderIssue(content);
 }
 
-/** Bloque de noticias: fecha, "Lo que hay que saber hoy", intro y secciones. */
+/** Bloque de noticias: "Lo que hay que saber hoy", intro, comparativas y secciones. */
 function renderIssue({ intro, sections, comparisons }) {
-  const today = new Date().toLocaleDateString("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "Europe/Madrid",
-  });
-
   const byName = Object.fromEntries((sections || []).map((s) => [s.name, s.stories || []]));
 
   const sectionsHtml = SECTIONS.filter((s) => byName[s.name]?.length)
@@ -311,66 +334,62 @@ function renderIssue({ intro, sections, comparisons }) {
       const stories = byName[s.name]
         .map(
           (story) => `
-        <tr><td style="padding:0 0 22px">
-          <a href="${safeUrl(story.link)}" style="font:bold 18px/1.35 Georgia,'Times New Roman',serif;color:${INK};text-decoration:none">${esc(story.title)}</a>
-          <p style="margin:6px 0 8px;font:15px/1.6 Arial,Helvetica,sans-serif;color:#3d3833">${esc(story.summary)}</p>
-          <p style="margin:0;font:12px/1.4 Arial,Helvetica,sans-serif;color:#8a8279">
-            ${esc((story.sources || []).join(" · "))}
-            &nbsp;&nbsp;<a href="${safeUrl(story.link)}" style="color:${RED};font-weight:bold;text-decoration:none">Leer más →</a>
-          </p>
-        </td></tr>`
+          <tr><td style="padding:16px 0 18px;border-bottom:1px solid ${HAIRLINE}">
+            <a href="${safeUrl(story.link)}" style="font:bold 21px/1.25 ${SERIF};color:${INK};text-decoration:none">${esc(story.title)}</a>
+            <p style="margin:8px 0 10px;font:17px/1.55 ${SERIF};color:${INK_2}">${esc(story.summary)}</p>
+            <p style="margin:0;font:12px/1.4 ${SANS};color:${MUTED}">
+              ${esc((story.sources || []).join(" · "))}
+              &nbsp;·&nbsp; <a href="${safeUrl(story.link)}" style="color:${RED};font-weight:bold;text-decoration:none">Leer más →</a>
+            </p>
+          </td></tr>`
         )
         .join("");
 
       return `
-      <tr><td style="padding:28px 0 14px">
-        <span style="font:bold 12px/1 Arial,Helvetica,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:${RED}">${s.emoji}&nbsp; ${esc(s.name)}</span>
-        <div style="height:3px;background:${RED};width:40px;margin-top:10px;line-height:3px;font-size:0">&nbsp;</div>
-      </td></tr>
-      ${stories}`;
+      <tr><td class="px" style="padding:34px 32px 0">
+        <p style="margin:0;padding-top:12px;border-top:3px solid ${INK};font:bold 11px/1.4 ${SANS};letter-spacing:2px;text-transform:uppercase;color:${RED}">${esc(s.name)}</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${stories}</table>
+      </td></tr>`;
     })
     .join("");
 
   return `
-      <tr><td class="px" style="padding:36px 32px 28px;background:#ffffff">
-        <p style="margin:0 0 6px;font:13px Arial,Helvetica,sans-serif;color:#8a8279">${esc(today.charAt(0).toUpperCase() + today.slice(1))}</p>
-        <h1 style="margin:0 0 10px;font:bold 28px/1.2 Georgia,serif;color:${INK}">Lo que hay que saber hoy</h1>
-        <p style="margin:0;font:16px/1.6 Arial,Helvetica,sans-serif;color:#6b645c">${esc(intro)}</p>
-      </td></tr>${renderComparisons(comparisons)}
-      <tr><td class="px" style="padding:0 32px 16px;background:#ffffff">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${sectionsHtml}</table>
-      </td></tr>`;
+      <tr><td class="px" style="padding:30px 32px 30px">
+        ${kicker("Lo que hay que saber hoy")}
+        <p style="margin:10px 0 0;font:21px/1.45 ${SERIF};color:${INK}">${esc(intro)}</p>
+      </td></tr>${renderComparisons(comparisons)}${sectionsHtml}`;
 }
 
 /** "Cómo lo cuenta cada uno": la misma noticia titulada por varios medios.
- *  Franja crema a todo el ancho del correo, sin cajas anidadas, para que en
- *  móvil los titulares tengan sitio. */
+ *  Franja a todo el ancho, sin cajas anidadas, para que en móvil haya sitio. */
 function renderComparisons(comparisons) {
   if (!comparisons?.length) return "";
 
   const items = comparisons
     .map(
       (c, i) => `
-        <tr><td style="padding:${i === 0 ? "20px" : "28px"} 0 0">
-          <p style="margin:0 0 4px;font:bold 19px/1.3 Georgia,serif;color:${INK}">${esc(c.topic)}</p>
+        <tr><td style="padding:${i === 0 ? "22px" : "34px"} 0 0">
+          <p style="margin:0 0 12px;font:bold 22px/1.25 ${SERIF};color:${INK}">${esc(c.topic)}</p>
           ${c.headlines
             .map(
-              (h) => `
-          <p style="margin:0;padding:12px 0;border-bottom:1px solid #e6dfd3;font:16px/1.45 Georgia,'Times New Roman',serif;color:${INK}">
-            <span style="display:block;margin-bottom:3px;font:bold 11px/1.4 Arial,Helvetica,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#8a8279">${esc(h.source)}</span>
-            ${esc(h.title)}
+              (h, j) => `
+          <p style="margin:0;padding:12px 0;border-top:1px solid ${j === 0 ? INK : HAIRLINE};font:17px/1.45 ${SERIF};color:${INK}">
+            <span style="display:block;margin-bottom:4px;font:bold 11px/1.4 ${SANS};letter-spacing:1.5px;text-transform:uppercase;color:${RED}">${esc(h.source)}</span>
+            «${esc(h.title)}»
           </p>`
             )
             .join("")}
-          <p style="margin:12px 0 0;font:14px/1.55 Arial,Helvetica,sans-serif;color:#3d3833"><b style="color:${RED}">En lo que coinciden:</b> ${esc(c.common)}</p>
+          <p style="margin:0;padding-top:12px;border-top:1px solid ${INK};font:16px/1.5 ${SERIF};color:${INK_2}">
+            <span style="font:bold 11px/1.4 ${SANS};letter-spacing:1.5px;text-transform:uppercase;color:${RED}">En lo que coinciden.</span> ${esc(c.common)}
+          </p>
         </td></tr>`
     )
     .join("");
 
   return `
-      <tr><td class="px" style="padding:28px 32px 32px;background:${CREAM};border-top:1px solid #e6dfd3;border-bottom:1px solid #e6dfd3">
-        <span style="font:bold 12px/1 Arial,Helvetica,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:${RED}">⚖️&nbsp; Cómo lo cuenta cada uno</span>
-        <p style="margin:8px 0 0;font:14px/1.5 Arial,Helvetica,sans-serif;color:#6b645c">La misma noticia, titulada por distintos medios. Tú decides.</p>
+      <tr><td class="px" style="padding:30px 32px 34px;background:${PAPER_2};border-top:1px solid ${HAIRLINE};border-bottom:1px solid ${HAIRLINE}">
+        ${kicker("Cómo lo cuenta cada uno")}
+        <p style="margin:6px 0 0;font:italic 16px/1.45 ${SERIF};color:${MUTED}">La misma noticia, titulada por periódicos de distintas líneas editoriales. Tú decides.</p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items}</table>
       </td></tr>`;
 }
@@ -378,37 +397,45 @@ function renderComparisons(comparisons) {
 /** Mensaje de bienvenida. Si ya hay noticias de hoy, las presenta debajo. */
 function renderWelcome({ withIssue }) {
   const next = withIssue
-    ? "Como te has suscrito después del envío de las 8:00, aquí tienes las noticias de hoy para que no te pierdas nada. A partir de mañana te llegarán cada día a las 8:00."
-    : "Hoy a las 8:00 recibirás tu primer Redly, y a partir de ahí, cada mañana a la misma hora.";
+    ? "Como te has suscrito después del envío de las 8:00, aquí tienes la edición de hoy para que no te pierdas nada. A partir de mañana te llegará cada día a las 8:00."
+    : "Hoy a las 8:00 recibirás tu primera edición, y a partir de ahí, cada mañana a la misma hora.";
   return `
-      <tr><td class="px" style="padding:36px 32px ${withIssue ? "28px" : "36px"};background:#ffffff;${withIssue ? "border-bottom:1px solid #eee7dc;" : ""}">
-        <h1 style="margin:0 0 12px;font:bold 26px/1.2 Georgia,serif;color:${INK}">¡Gracias por suscribirte!</h1>
-        <p style="margin:0 0 10px;font:16px/1.6 Arial,Helvetica,sans-serif;color:#3d3833">Cada mañana leemos 25 periódicos por ti y te enviamos lo que hay que saber del día, sin ruido y en cinco minutos de lectura.</p>
-        <p style="margin:0;font:16px/1.6 Arial,Helvetica,sans-serif;color:#3d3833">${next}</p>
+      <tr><td class="px" style="padding:30px 32px ${withIssue ? "0" : "34px"}">
+        ${kicker("Bienvenida")}
+        <h1 style="margin:10px 0 12px;font:bold 32px/1.1 ${SERIF};color:${INK}">Gracias por suscribirte.</h1>
+        <p style="margin:0 0 10px;font:18px/1.55 ${SERIF};color:${INK_2}">Cada mañana leemos 25 periódicos por ti y te enviamos lo que hay que saber del día, sin ruido y en cinco minutos de lectura.</p>
+        <p style="margin:0;font:18px/1.55 ${SERIF};color:${INK_2}">${next}</p>
+        ${withIssue ? `<div style="margin-top:30px;height:1px;line-height:1px;font-size:0;background:${INK}">&nbsp;</div>` : ""}
       </td></tr>`;
 }
 
-/** Email completo: marco, cabecera + noticias y pie crema con el enlace de baja bien separado. */
-const MOBILE_CSS = `<style>
+/** Estilos para pantallas estrechas y tipografías (los clientes que no las cargan usan Georgia/Arial). */
+const EMAIL_HEAD = `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+<style>
   @media (max-width: 620px) {
-    .outer { padding: 0 !important; }
-    .card { border-radius: 0 !important; }
     .px { padding-left: 20px !important; padding-right: 20px !important; }
   }
 </style>`;
 
+/** Email completo: fondo crema, cabecera + noticias y pie con el enlace de baja bien separado. */
 function withFooter(rows, unsubscribeUrl) {
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${MOBILE_CSS}</head><body style="margin:0;padding:0">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ebe6de">
-  <tr><td class="outer" align="center" style="padding:24px 12px">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden">
+  return `<!doctype html><html lang="es"><head>${EMAIL_HEAD}</head><body style="margin:0;padding:0;background:${PAPER}">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAPER}">
+  <tr><td align="center" style="padding:0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${PAPER}">
       ${rows}
-      <tr><td align="center" style="padding:32px 24px 28px;background:${CREAM};border-top:1px solid #e6dfd3;font:13px/1.7 Arial,Helvetica,sans-serif;color:#8a8279">
-        ${logoImg("redly-logo-400.png", 110, 20)}
-        <p style="margin:14px 0 0">Noticias sin ruido, cada mañana a las 8.<br>Recibes este correo porque te suscribiste a Redly.</p>
-        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px auto 0"><tr>
-          <td style="border:1px solid #cfc7bd;border-radius:8px;background:#ffffff">
-            <a href="${unsubscribeUrl}" style="display:inline-block;padding:10px 22px;font:bold 13px Arial,Helvetica,sans-serif;color:#6b645c;text-decoration:none">Darme de baja</a>
+      <tr><td class="px" style="padding:44px 32px 40px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          <td align="center" style="padding-top:26px;border-top:3px solid ${INK};font:12px/1.7 ${SANS};color:${MUTED}">
+            ${logoImg("redly-logo-400.png", 110, 20)}
+            <p style="margin:14px 0 0">Noticias sin ruido, cada mañana a las 8:00.<br>Recibes este correo porque te suscribiste a Redly.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px auto 0"><tr>
+              <td style="border:1px solid ${INK}">
+                <a href="${unsubscribeUrl}" style="display:inline-block;padding:11px 22px;font:bold 11px/1 ${SANS};letter-spacing:1.5px;text-transform:uppercase;color:${INK};text-decoration:none">Darme de baja</a>
+              </td>
+            </tr></table>
           </td>
         </tr></table>
       </td></tr>
