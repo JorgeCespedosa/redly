@@ -107,6 +107,12 @@ function getIssue(day) {
   return row ? JSON.parse(row.content) : null;
 }
 
+/** Última edición guardada (hoy o la más reciente), o null. */
+function latestIssue() {
+  const row = db.prepare("SELECT day, content FROM issues ORDER BY day DESC LIMIT 1").get();
+  return row ? { day: row.day, content: JSON.parse(row.content) } : null;
+}
+
 /** Noticias publicadas los `limit` días anteriores a `day` (para no repetirlas). */
 function recentIssues(day, limit = 3) {
   return db
@@ -139,6 +145,7 @@ module.exports = {
   alreadySentOn,
   recordSend,
   getIssue,
+  latestIssue,
   recentIssues,
   saveIssue,
   unwelcomedSubscribers,

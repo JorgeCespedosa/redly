@@ -5,6 +5,7 @@
  *   - POST /api/subscribe          guarda el email en la base de datos.
  *   - GET  /unsubscribe?token=...  da de baja (enlace que va en cada email).
  *   - GET  /api/sources            lista de periódicos (para la landing).
+ *   - GET  /api/today              titulares y comparativa de la última edición (para la landing).
  *   - GET  /admin/subscribers?key= descarga los suscriptores en CSV.
  *   - GET  /admin/welcome-pending?key= envía la bienvenida a quien aún no la ha recibido.
  *   - GET  /healthz                comprobación de estado para Render.
@@ -48,7 +49,7 @@ function sendJson(res, status, body) {
 function sendPage(res, status, title, message) {
   res.writeHead(status, { "Content-Type": "text/html; charset=utf-8" });
   res.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title} · Redly</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/styles.css"></head>
+<title>${title} · Redly</title><link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css"></head>
 <body><main class="simple-page"><a class="logo" href="/" aria-label="Redly"><picture><source srcset="/marca/logo/redly-logo-claro.svg" media="(prefers-color-scheme: dark)"><img src="/marca/logo/redly-logo.svg" alt="Redly" height="40"></picture></a>
 <h1>${title}</h1><p>${message}</p><a class="btn" href="/">Volver a Redly</a></main></body></html>`);
 }
@@ -140,6 +141,20 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && url.pathname === "/healthz") {
       return sendJson(res, 200, { ok: true }); // Render lo usa para saber si el servidor está vivo
+    }
+
+    // Portada de la web: titulares y comparativa de la última edición publicada
+    if (req.method === "GET" && url.pathname === "/api/today") {
+      const issue = db.latestIssue();
+      if (!issue) return sendJson(res, 200, { ok: false });
+      const { intro, sections = [], comparisons = [] } = issue.content;
+      const stories = sections.flatMap((s) =>
+        (s.stories || []).map((st) => ({ section: s.name, title: st.title, sources: st.sources || [], link: st.link }))
+      );
+      const comparison = comparisons[0]
+        ? { topic: comparisons[0].topic, common: comparisons[0].common, headlines: comparisons[0].headlines.map(({ source, title }) => ({ source, title })) }
+        : null;
+      return sendJson(res, 200, { ok: true, day: issue.day, intro, stories: stories.slice(0, 6), comparison });
     }
 
     if (req.method === "GET" && url.pathname === "/api/sources") {
