@@ -6,6 +6,8 @@
  *   - GET  /unsubscribe?token=...  da de baja (enlace que va en cada email).
  *   - GET  /api/sources            lista de periódicos (para la landing).
  *   - GET  /api/today              titulares y comparativa de la última edición (para la landing).
+ *   - POST /api/visit              registra una visita a la portada (sin cookies).
+ *   - GET  /admin/stats?key=       visitas, altas y conversión de los últimos 30 días.
  *   - GET  /admin/subscribers?key= descarga los suscriptores en CSV.
  *   - GET  /admin/welcome-pending?key= envía la bienvenida a quien aún no la ha recibido.
  *   - GET  /healthz                comprobación de estado para Render.
@@ -19,6 +21,7 @@ try {
 } catch {}
 
 const http = require("node:http");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const db = require("./src/db");
@@ -51,7 +54,7 @@ function sendPage(res, status, title, message) {
   res.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} · Redly</title><link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css"></head>
 <body><main class="simple-page"><a class="logo" href="/" aria-label="Redly"><picture><source srcset="/marca/logo/redly-logo-claro.svg" media="(prefers-color-scheme: dark)"><img src="/marca/logo/redly-logo.svg" alt="Redly" height="40"></picture></a>
-<h1>${title}</h1><p>${message}</p><a class="btn" href="/">Volver a Redly</a></main></body></html>`);
+<h1>${title}</h1>${message.trim().startsWith("<") ? message : `<p>${message}</p>`}<a class="btn" href="/">Volver a Redly</a></main></body></html>`);
 }
 
 function readBody(req, limit = 10_000) {
@@ -75,14 +78,102 @@ function clientIp(req) {
   return (forwarded ? String(forwarded).split(",")[0] : req.socket.remoteAddress || "").trim();
 }
 
-// Límite sencillo contra spam: 10 altas por IP y hora
-const hits = new Map();
-function rateLimited(ip) {
-  const now = Date.now();
-  const recent = (hits.get(ip) || []).filter((t) => now - t < 60 * 60 * 1000);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > 10;
+// Límite sencillo contra abusos: como mucho `max` peticiones por IP y hora
+function limiter(max) {
+  const hits = new Map();
+  return (ip) => {
+    const now = Date.now();
+    const recent = (hits.get(ip) || []).filter((t) => now - t < 60 * 60 * 1000);
+    recent.push(now);
+    hits.set(ip, recent);
+    return recent.length > max;
+  };
+}
+const rateLimited = limiter(10); // altas
+const visitLimited = limiter(60); // visitas registradas
+
+// --- Estadísticas de visitas ------------------------------------------
+
+// Rastreadores y previsualizaciones de enlaces: no cuentan como visitas
+const BOT_RE = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|curl|wget|python|axios|node-fetch/i;
+
+/** Fuente de la visita en forma corta: "reddit", "google.com", "directo"… */
+function cleanSource(raw) {
+  const s = String(raw || "")
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/[^a-z0-9._-]/g, "")
+    .slice(0, 60);
+  return s || "directo";
+}
+
+/** Huella anónima del visitante: IP + navegador + valor aleatorio del día. No se puede revertir. */
+function visitorId(req, day) {
+  return crypto
+    .createHash("sha256")
+    .update(`${db.dailySalt(day)}|${clientIp(req)}|${req.headers["user-agent"] || ""}`)
+    .digest("hex")
+    .slice(0, 20);
+}
+
+function percent(part, total) {
+  return total ? `${((part / total) * 100).toFixed(1).replace(".", ",")} %` : "—";
+}
+
+/** Página de estadísticas de los últimos 30 días. */
+function statsPage() {
+  const DAYS = 30;
+  const days = [...Array(DAYS)].map((_, i) =>
+    new Date(Date.now() - i * 864e5).toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" })
+  );
+  const fromDay = days[DAYS - 1];
+  const madridDay = (utc) => new Date(utc.replace(" ", "T") + "Z").toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" });
+
+  const visits = Object.fromEntries(db.visitsByDay(fromDay).map((r) => [r.day, r.visits]));
+  const subs = db.subscriptionsSince(fromDay).filter((s) => madridDay(s.created_at) >= fromDay);
+  const subsByDay = {};
+  const subsBySource = {};
+  for (const s of subs) {
+    const d = madridDay(s.created_at);
+    subsByDay[d] = (subsByDay[d] || 0) + 1;
+    const src = s.source || "desconocido";
+    subsBySource[src] = (subsBySource[src] || 0) + 1;
+  }
+  const visitsBySource = Object.fromEntries(db.visitsBySource(fromDay).map((r) => [r.source, r.visits]));
+
+  const totalVisits = Object.values(visits).reduce((a, b) => a + b, 0);
+  const totalSubs = subs.length;
+  const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  const dayRows = days
+    .filter((d) => visits[d] || subsByDay[d])
+    .map((d) => `<tr><td>${fmtDay(d)}</td><td>${visits[d] || 0}</td><td>${subsByDay[d] || 0}</td><td>${percent(subsByDay[d] || 0, visits[d] || 0)}</td></tr>`)
+    .join("");
+
+  const sources = [...new Set([...Object.keys(visitsBySource), ...Object.keys(subsBySource)])].sort(
+    (a, b) => (visitsBySource[b] || 0) - (visitsBySource[a] || 0)
+  );
+  const sourceRows = sources
+    .map((s) => `<tr><td>${esc(s)}</td><td>${visitsBySource[s] || 0}</td><td>${subsBySource[s] || 0}</td><td>${percent(subsBySource[s] || 0, visitsBySource[s] || 0)}</td></tr>`)
+    .join("");
+
+  const empty = `<tr><td colspan="4">Todavía no hay datos.</td></tr>`;
+  return `
+<div class="stats">
+  <div class="stats-totals">
+    <div><span>${totalVisits}</span>visitantes</div>
+    <div><span>${totalSubs}</span>altas</div>
+    <div><span>${percent(totalSubs, totalVisits)}</span>conversión</div>
+    <div><span>${db.countActive()}</span>suscriptores activos</div>
+  </div>
+  <h2>Por día</h2>
+  <table><thead><tr><th>Día</th><th>Visitantes</th><th>Altas</th><th>Conversión</th></tr></thead><tbody>${dayRows || empty}</tbody></table>
+  <h2>Por origen</h2>
+  <table><thead><tr><th>Origen</th><th>Visitantes</th><th>Altas</th><th>Conversión</th></tr></thead><tbody>${sourceRows || empty}</tbody></table>
+  <p class="stats-note">Últimos 30 días. Visitantes únicos por día, sin cookies ni IPs guardadas. Las altas anteriores a las estadísticas aparecen como origen «desconocido». Para saber cuánto trae un enlace concreto, añádele <code>?ref=nombre</code> (por ejemplo, <code>redly.es/?ref=reddit</code>).</p>
+</div>`;
 }
 
 function serveStatic(req, res, pathname) {
@@ -123,13 +214,33 @@ const server = http.createServer(async (req, res) => {
       if (!body.consent) {
         return sendJson(res, 400, { ok: false, error: "Tienes que aceptar la política de privacidad." });
       }
-      const { email, token, ...result } = db.addSubscriber(body.email); // el token de baja nunca sale al navegador
+      const { email, token, ...result } = db.addSubscriber(body.email, cleanSource(body.source)); // el token de baja nunca sale al navegador
       if (result.ok && !result.alreadySubscribed) {
         // Aviso al administrador y bienvenida en segundo plano: no hacen esperar al visitante
         notifyNewSubscriber(email, { resubscribed: !!result.resubscribed });
         sendWelcome([{ email, token }]).catch((err) => console.error(`No se pudo enviar la bienvenida a ${email}:`, err.message));
       }
       return sendJson(res, result.ok ? 200 : 400, result);
+    }
+
+    // Visita a la portada (la avisa el navegador; los robots que no ejecutan la página no cuentan)
+    if (req.method === "POST" && url.pathname === "/api/visit") {
+      const ip = clientIp(req);
+      if (!visitLimited(ip) && !BOT_RE.test(req.headers["user-agent"] || "")) {
+        let source = "directo";
+        try {
+          source = cleanSource(JSON.parse((await readBody(req, 2000)) || "{}").source);
+        } catch {}
+        const day = todayInMadrid();
+        db.recordVisit(day, visitorId(req, day), source);
+      }
+      res.writeHead(204);
+      return res.end();
+    }
+
+    if (req.method === "GET" && url.pathname === "/admin/stats") {
+      if (!isAdmin(url)) return sendPage(res, 403, "Acceso denegado", "Clave incorrecta.");
+      return sendPage(res, 200, "Estadísticas", statsPage());
     }
 
     if (req.method === "GET" && url.pathname === "/unsubscribe") {

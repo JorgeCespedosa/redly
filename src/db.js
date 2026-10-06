@@ -39,11 +39,33 @@ db.exec(`
     content    TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+
+  -- Visitas a la portada: un visitante único por día, identificado con una
+  -- huella anónima (no se guardan IPs ni se usan cookies)
+  CREATE TABLE IF NOT EXISTS visits (
+    day     TEXT NOT NULL,                  -- YYYY-MM-DD (hora de Madrid)
+    visitor TEXT NOT NULL,                  -- huella anónima, distinta cada día
+    source  TEXT NOT NULL,                  -- de dónde viene: reddit.com, google.com, directo…
+    PRIMARY KEY (day, visitor)
+  );
+
+  -- Valor aleatorio del día para las huellas. Se borra al cambiar de día, así
+  -- las huellas no se pueden revertir ni enlazar entre días
+  CREATE TABLE IF NOT EXISTS salts (
+    day  TEXT PRIMARY KEY,
+    salt TEXT NOT NULL
+  );
 `);
 
-// Migración: fecha en que se envió el correo de bienvenida (NULL = pendiente)
-if (!db.prepare("PRAGMA table_info(subscribers)").all().some((c) => c.name === "welcomed_at")) {
+// Migraciones de columnas nuevas en suscriptores
+const subscriberColumns = db.prepare("PRAGMA table_info(subscribers)").all().map((c) => c.name);
+if (!subscriberColumns.includes("welcomed_at")) {
+  // Fecha en que se envió el correo de bienvenida (NULL = pendiente)
   db.exec("ALTER TABLE subscribers ADD COLUMN welcomed_at TEXT");
+}
+if (!subscriberColumns.includes("source")) {
+  // De dónde vino al suscribirse (para medir qué fuentes convierten)
+  db.exec("ALTER TABLE subscribers ADD COLUMN source TEXT");
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -53,7 +75,7 @@ function normalizeEmail(email) {
 }
 
 /** Da de alta un email. Si ya existía dado de baja, lo reactiva. */
-function addSubscriber(rawEmail) {
+function addSubscriber(rawEmail, source = null) {
   const email = normalizeEmail(rawEmail);
   if (!EMAIL_RE.test(email) || email.length > 254) {
     return { ok: false, error: "Email no válido" };
@@ -69,8 +91,40 @@ function addSubscriber(rawEmail) {
   }
 
   const token = crypto.randomBytes(24).toString("hex");
-  db.prepare("INSERT INTO subscribers (email, token) VALUES (?, ?)").run(email, token);
+  db.prepare("INSERT INTO subscribers (email, token, source) VALUES (?, ?, ?)").run(email, token, source);
   return { ok: true, email, token };
+}
+
+// --- Estadísticas de visitas -----------------------------------------
+
+/** Valor aleatorio del día (se crea al primer uso y se borran los de días anteriores). */
+function dailySalt(day) {
+  const row = db.prepare("SELECT salt FROM salts WHERE day = ?").get(day);
+  if (row) return row.salt;
+  const salt = crypto.randomBytes(16).toString("hex");
+  db.prepare("INSERT OR IGNORE INTO salts (day, salt) VALUES (?, ?)").run(day, salt);
+  db.prepare("DELETE FROM salts WHERE day < ?").run(day);
+  return db.prepare("SELECT salt FROM salts WHERE day = ?").get(day).salt;
+}
+
+/** Registra una visita. La misma huella el mismo día solo cuenta una vez. */
+function recordVisit(day, visitor, source) {
+  db.prepare("INSERT OR IGNORE INTO visits (day, visitor, source) VALUES (?, ?, ?)").run(day, visitor, source);
+}
+
+/** Visitantes únicos por día desde `fromDay`. */
+function visitsByDay(fromDay) {
+  return db.prepare("SELECT day, COUNT(*) AS visits FROM visits WHERE day >= ? GROUP BY day").all(fromDay);
+}
+
+/** Visitantes únicos por fuente desde `fromDay`. */
+function visitsBySource(fromDay) {
+  return db.prepare("SELECT source, COUNT(*) AS visits FROM visits WHERE day >= ? GROUP BY source").all(fromDay);
+}
+
+/** Altas (con fecha UTC y fuente) desde una fecha UTC. */
+function subscriptionsSince(fromUtc) {
+  return db.prepare("SELECT created_at, source FROM subscribers WHERE created_at >= ?").all(fromUtc);
 }
 
 /** Marca como dado de baja al suscriptor con ese token. */
@@ -137,6 +191,11 @@ function markWelcomed(email) {
 }
 
 module.exports = {
+  dailySalt,
+  recordVisit,
+  visitsByDay,
+  visitsBySource,
+  subscriptionsSince,
   addSubscriber,
   unsubscribe,
   activeSubscribers,

@@ -160,6 +160,28 @@
     };
 
     document.getElementById("year").textContent = new Date().getFullYear();
+
+    // Estadística de visitas, sin cookies: solo se envía de dónde viene la visita
+    // (?ref=… / utm_source, o la web de procedencia). Se recuerda en la pestaña
+    // para atribuir la suscripción a ese origen.
+    const source = (() => {
+      const params = new URLSearchParams(location.search);
+      const fromLink = params.get("ref") || params.get("utm_source");
+      let fromReferrer = "";
+      try {
+        const host = document.referrer ? new URL(document.referrer).hostname : "";
+        if (host && !host.endsWith("redly.es")) fromReferrer = host;
+      } catch {}
+      let stored = "";
+      try { stored = sessionStorage.getItem("redly-source") || ""; } catch {}
+      const value = fromLink || fromReferrer || stored || "directo";
+      try { sessionStorage.setItem("redly-source", value); } catch {}
+      return value;
+    })();
+    try {
+      const payload = JSON.stringify({ source });
+      if (!navigator.sendBeacon?.("/api/visit", payload)) fetch("/api/visit", { method: "POST", body: payload, keepalive: true });
+    } catch {}
     document.getElementById("today").textContent = longDate(new Date());
 
     // Edición de hoy: titulares reales de la última newsletter. Si no hay, el bloque no aparece.
@@ -208,7 +230,7 @@
           const res = await fetch("/api/subscribe", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, consent: true, website: form.website.value }),
+            body: JSON.stringify({ email, consent: true, website: form.website.value, source }),
           });
           const data = await res.json();
           if (!data.ok) return show(data.error || "Algo ha fallado. Inténtalo de nuevo.", false);
