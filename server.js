@@ -144,6 +144,10 @@ function statsPage() {
 
   const totalVisits = Object.values(visits).reduce((a, b) => a + b, 0);
   const totalSubs = subs.length;
+  // La conversión solo compara altas y visitas del mismo periodo: desde el
+  // primer día con visitas contadas (las altas anteriores no tienen visitas)
+  const trackingStart = Object.keys(visits).sort()[0];
+  const trackedSubs = trackingStart ? subs.filter((s) => madridDay(s.created_at) >= trackingStart).length : 0;
   const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -164,8 +168,8 @@ function statsPage() {
 <div class="stats">
   <div class="stats-totals">
     <div><span>${totalVisits}</span>visitantes</div>
-    <div><span>${totalSubs}</span>altas</div>
-    <div><span>${percent(totalSubs, totalVisits)}</span>conversión</div>
+    <div><span>${totalSubs}</span>altas (30 días)</div>
+    <div><span>${percent(trackedSubs, totalVisits)}</span>conversión${trackingStart ? ` desde el ${new Date(trackingStart + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" })}` : ""}</div>
     <div><span>${db.countActive()}</span>suscriptores activos</div>
   </div>
   <h2>Por día</h2>
