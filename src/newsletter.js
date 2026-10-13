@@ -48,6 +48,10 @@ function todayInMadrid() {
 
 // --- 1. Descargar titulares -------------------------------------------
 
+function isPremiumItem(item) {
+  return (item.categories || []).some((c) => /premium/i.test(typeof c === "string" ? c : c?._ || ""));
+}
+
 async function fetchHeadlines() {
   const parser = new Parser({ timeout: 10000, headers: { "User-Agent": "Mozilla/5.0 (Redly newsletter)" } });
 
@@ -68,6 +72,8 @@ async function fetchHeadlines() {
         titulo: (item.title || "").trim(),
         resumen: (item.contentSnippet || item.summary || "").trim().slice(0, MAX_SUMMARY_CHARS),
         link: item.link || "",
+        // El Mundo y Expansión marcan sus noticias de pago con la categoría "NLPremium"
+        ...(feed.paywall || isPremiumItem(item) ? { de_pago: true } : {}),
       }));
     })
   );
@@ -151,6 +157,7 @@ Reglas de selección:
 - Puedes usar titulares de cualquier fuente para cualquier sección si encaja mejor (p. ej. una noticia internacional de El País).
 - Escribe en español (traduce si la fuente está en inglés), con tono claro y neutral.
 - Resúmenes breves: como mucho 2-3 frases cortas (unas 50 palabras). El lector tiene el enlace para ampliar.
+- Los titulares con "de_pago": true están tras un muro de pago. Sirven para valorar qué es importante, como fuentes y en las comparativas, pero el "link" de cada noticia tiene que ser SIEMPRE de un titular sin "de_pago". Si una noticia solo la cuentan medios de pago, descártala.
 
 «Cómo lo cuenta cada uno» (comparisons): entre 1 y 3 noticias del día que varios medios titulen con enfoques claramente distintos.
 - Cada una de un asunto distinto: nunca dos aspectos del mismo tema.
@@ -185,7 +192,8 @@ Reglas de selección:
 
   const content = response.parsed_output;
   content.comparisons = verifiedComparisons(content.comparisons, headlines);
-  content.sections = editorialFilters(content, recent, maxTotal);
+  const paidLinks = new Set(headlines.filter((h) => h.de_pago).map((h) => h.link));
+  content.sections = editorialFilters(content, recent, maxTotal, paidLinks);
   return content;
 }
 
@@ -221,9 +229,10 @@ function verifiedComparisons(comparisons, headlines) {
  * Reglas que no se dejan solo en manos de Claude:
  * - una noticia de una comparativa no se repite en las secciones;
  * - no se repite una noticia (mismo enlace) publicada los días anteriores;
+ * - nunca se enlaza a una noticia de pago;
  * - máximo por sección y total; las secciones vacías no salen.
  */
-function editorialFilters(content, recent, maxTotal) {
+function editorialFilters(content, recent, maxTotal, paidLinks = new Set()) {
   const usedLinks = new Set();
   for (const c of content.comparisons || []) for (const h of c.headlines) if (h.link) usedLinks.add(h.link);
   for (const { content: old } of recent) {
@@ -232,9 +241,14 @@ function editorialFilters(content, recent, maxTotal) {
 
   const maxBySection = Object.fromEntries(SECTIONS.map((s) => [s.name, s.max]));
   let dropped = 0;
+  let paid = 0;
   const sections = (content.sections || [])
     .map((s) => {
       const fresh = (s.stories || []).filter((story) => {
+        if (paidLinks.has(story.link)) {
+          paid++;
+          return false;
+        }
         const repeated = usedLinks.has(story.link);
         if (repeated) dropped++;
         else usedLinks.add(story.link); // tampoco dos veces el mismo enlace hoy
@@ -252,6 +266,7 @@ function editorialFilters(content, recent, maxTotal) {
     total--;
   }
   if (dropped) console.log(`Filtro editorial: ${dropped} noticia(s) repetida(s) descartada(s).`);
+  if (paid) console.log(`Filtro editorial: ${paid} noticia(s) con enlace de pago descartada(s).`);
   return sections.filter((s) => s.stories.length > 0);
 }
 
