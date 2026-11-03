@@ -524,7 +524,7 @@ async function buildContent() {
   if (headlines.length === 0) throw new Error("No se pudo descargar ningún titular. Revisa src/feeds.js.");
 
   console.log("Pidiendo a Claude que elija las noticias...");
-  const recent = db.recentIssues(todayInMadrid(), RECENT_DAYS);
+  const recent = await db.recentIssues(todayInMadrid(), RECENT_DAYS);
   if (recent.length) console.log(`Memoria: ${recent.length} día(s) anteriores para no repetir (${recent.map((r) => r.day).join(", ")}).`);
   const content = await selectStories(headlines, recent);
   const counts = (content.sections || []).map((s) => `${s.name}: ${s.stories?.length || 0}`).join(", ");
@@ -540,14 +540,14 @@ async function buildContent() {
 let todayInFlight = null;
 async function getTodayContent() {
   const day = todayInMadrid();
-  const saved = db.getIssue(day);
+  const saved = await db.getIssue(day);
   if (saved) return saved;
 
   // Si varias peticiones llegan a la vez, todas esperan a la misma generación
   if (!todayInFlight) {
     todayInFlight = buildContent()
-      .then((content) => {
-        db.saveIssue(day, content);
+      .then(async (content) => {
+        await db.saveIssue(day, content);
         return content;
       })
       .finally(() => {
@@ -563,16 +563,16 @@ async function getTodayContent() {
  */
 async function runDailySend({ force = false } = {}) {
   const day = todayInMadrid();
-  if (!force && db.alreadySentOn(day)) {
+  if (!force && (await db.alreadySentOn(day))) {
     console.log(`La newsletter del ${day} ya se envió. Nada que hacer.`);
     return;
   }
 
-  const subscribers = db.activeSubscribers();
+  const subscribers = await db.activeSubscribers();
   if (subscribers.length === 0) {
     // Se marca el día como hecho: quien se suscriba más tarde recibe las
     // noticias de hoy en su correo de bienvenida
-    db.recordSend(day, 0);
+    await db.recordSend(day, 0);
     console.log("No hay suscriptores activos. No se envía nada hoy.");
     return;
   }
@@ -581,7 +581,7 @@ async function runDailySend({ force = false } = {}) {
 
   console.log(`Enviando a ${subscribers.length} suscriptores...`);
   const sent = await sendToSubscribers(rows, subscribers);
-  if (sent > 0) db.recordSend(day, sent); // si todo falló, se reintentará
+  if (sent > 0) await db.recordSend(day, sent); // si todo falló, se reintentará
   console.log(`Listo. Enviada a ${sent}/${subscribers.length} suscriptores.`);
 }
 
@@ -602,7 +602,7 @@ async function sendWelcome(subscribers) {
   }
 
   const accepted = await sendEmails(rows, subscribers, subject);
-  for (const s of accepted) db.markWelcomed(s.email);
+  for (const s of accepted) await db.markWelcomed(s.email);
   console.log(`Bienvenida enviada a ${accepted.length}/${subscribers.length} suscriptores.`);
   return accepted.length;
 }

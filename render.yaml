@@ -9,7 +9,9 @@ services:
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /healthz
-    disk:                    # disco persistente: aquí vive la base de datos de suscriptores
+    # El disco ya solo guarda el SQLite ANTIGUO: al arrancar con MONGO_URI se copia a MongoDB (src/db.js).
+    # Cuando /admin/stats confirme la copia, se quitan el disco y DATA_DIR y se pasa a plan: free.
+    disk:
       name: redly-data
       mountPath: /var/data
       sizeGB: 1
@@ -30,4 +32,6 @@ services:
       - key: ANTHROPIC_API_KEY
         sync: false          # Render te la pedirá al crear el servicio
       - key: RESEND_API_KEY
+        sync: false
+      - key: MONGO_URI         # MongoDB Atlas (la misma cadena del clúster de Madbee; la base es "redly")
         sync: false

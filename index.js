@@ -7,23 +7,29 @@
  *   npm run send -- --preview preview.html  genera el HTML sin enviar nada
  *
  * También sirve para lanzarlo desde un cron externo en lugar de usar el
- * programador interno de server.js.
+ * programador interno de server.js. Usa la misma base de datos (MONGO_URI).
  */
 
 try {
   process.loadEnvFile();
 } catch {}
 
+const db = require("./src/db");
 const { runDailySend, sendTest, preview } = require("./src/newsletter");
 
 const arg = (flag) => (process.argv.includes(flag) ? process.argv[process.argv.indexOf(flag) + 1] : null);
-const run = arg("--to")
-  ? sendTest(arg("--to"))
-  : arg("--preview")
-    ? preview(arg("--preview"))
-    : runDailySend({ force: process.argv.includes("--force") });
+async function main() {
+  await db.connect();
+  try {
+    if (arg("--to")) await sendTest(arg("--to"));
+    else if (arg("--preview")) await preview(arg("--preview"));
+    else await runDailySend({ force: process.argv.includes("--force") });
+  } finally {
+    await db.close();
+  }
+}
 
-run.catch((err) => {
+main().catch((err) => {
   console.error("Error:", err.message);
   process.exitCode = 1;
 });

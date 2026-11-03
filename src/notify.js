@@ -15,7 +15,7 @@ async function notifyNewSubscriber(email, { resubscribed = false } = {}) {
   const { NOTIFY_EMAIL, RESEND_API_KEY, NEWSLETTER_FROM } = process.env;
   if (!NOTIFY_EMAIL || !RESEND_API_KEY) return;
 
-  const total = db.countActive();
+  const total = await db.countActive();
   const what = resubscribed ? "ha vuelto a suscribirse" : "se ha suscrito";
 
   try {

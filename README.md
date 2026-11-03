@@ -6,7 +6,7 @@ lo que hay que saber hoy por secciones (España, Internacional, Economía,
 Tecnología, Deportes) y se envía a cada suscriptor.
 
 ```
-redly.es (public/) ─► POST /api/subscribe ─► SQLite (disco persistente)
+redly.es (public/) ─► POST /api/subscribe ─► MongoDB Atlas
                                                     │
 8:00 ─► RSS de 25 periódicos ─► Claude ─► Resend ───┴─► email de cada suscriptor
 ```
@@ -15,11 +15,12 @@ redly.es (public/) ─► POST /api/subscribe ─► SQLite (disco persistente)
 
 | Archivo | Qué hace |
 |---|---|
-| `server.js` | Servidor web: landing, alta, baja, export CSV, `/healthz` y programador de las 8:00 |
+| `server.js` | Servidor web: landing, alta, baja, export CSV, `/healthz`, `/admin/run-daily` y programador de las 8:00 |
 | `index.js` | Envíos manuales y pruebas (`npm run send`) |
 | `src/feeds.js` | Lista de periódicos (RSS). Añade o quita aquí |
 | `src/newsletter.js` | Descarga titulares, Claude elige las noticias, plantilla del email y envío |
-| `src/db.js` | Base de datos de suscriptores (SQLite integrado en Node) |
+| `src/db.js` | Base de datos en MongoDB (suscriptores, envíos, ediciones y visitas) y copia única desde el SQLite antiguo |
+| `.github/workflows/envio-diario.yml` | Despierta el servidor alrededor de las 8:00 y lanza el envío (plan gratuito de Render) |
 | `public/` | Landing, política de privacidad y marca (`marca/`, `email/`) |
 | `render.yaml` | Configuración del despliegue en Render |
 
@@ -64,7 +65,17 @@ git push -u origin main
    (la ves en *Environment*).
 
 Cada `git push` a `main` redespliega automáticamente. Los suscriptores se
-mantienen porque viven en el disco, no en el código.
+mantienen porque viven en MongoDB Atlas, no en el servidor.
+
+### Plan gratuito: el envío de las 8:00
+
+En el plan gratuito, Render duerme el servidor tras 15 minutos sin visitas y el
+programador interno no llegaría a las 8:00. Lo despierta el workflow
+`.github/workflows/envio-diario.yml`: cada 10 minutos entre las 6:00 y las 9:00
+(hora de Madrid, según la época del año) llama a `/admin/run-daily`, que lanza el
+envío en cuanto es la hora. El envío solo sale una vez al día. Necesita el secreto
+`REDLY_ADMIN_KEY` en GitHub (Settings → Secrets and variables → Actions) con el
+mismo valor que `ADMIN_KEY` en Render.
 
 ### 3. Conectar redly.es
 
@@ -97,7 +108,8 @@ verificado no se puede enviar desde `redaccion@redly.es`.
 | `PUBLIC_URL` | URL de la web (logos del email y enlaces de baja) |
 | `SEND_TIME` | Hora de envío, hora de Madrid (`08:00`) |
 | `ADMIN_KEY` | Clave para descargar la lista de suscriptores |
-| `DATA_DIR` | Carpeta de la base de datos (en Render, el disco `/var/data`) |
+| `MONGO_URI` | MongoDB Atlas (base de datos `redly`) |
+| `DATA_DIR` | Solo para la copia única desde el SQLite antiguo (disco `/var/data`) |
 
 ## Pendiente antes de lanzar
 

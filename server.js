@@ -10,8 +10,14 @@
  *   - GET  /admin/stats?key=       visitas, altas y conversión de los últimos 30 días.
  *   - GET  /admin/subscribers?key= descarga los suscriptores en CSV.
  *   - GET  /admin/welcome-pending?key= envía la bienvenida a quien aún no la ha recibido.
+ *   - GET  /admin/run-daily?key=   despierta el servidor y lanza el envío del día si toca (lo llama
+ *                                  cada 10 min alrededor de las 8:00 el workflow de GitHub Actions
+ *                                  .github/workflows/envio-diario.yml: en el plan gratuito de Render el
+ *                                  servidor se duerme y el programador interno no llegaría a las 8:00).
  *   - GET  /healthz                comprobación de estado para Render.
- *   - Programador interno: cada día a SEND_TIME (hora de Madrid) envía la newsletter.
+ *   - Programador interno: cada día a SEND_TIME (hora de Madrid) envía la newsletter (si está despierto).
+ *
+ * Los datos viven en MongoDB (src/db.js, MONGO_URI): el servicio no necesita disco.
  *
  * Arranque:  npm start
  */
@@ -109,10 +115,11 @@ function cleanSource(raw) {
 }
 
 /** Huella anónima del visitante: IP + navegador + valor aleatorio del día. No se puede revertir. */
-function visitorId(req, day) {
+async function visitorId(req, day) {
+  const salt = await db.dailySalt(day);
   return crypto
     .createHash("sha256")
-    .update(`${db.dailySalt(day)}|${clientIp(req)}|${req.headers["user-agent"] || ""}`)
+    .update(`${salt}|${clientIp(req)}|${req.headers["user-agent"] || ""}`)
     .digest("hex")
     .slice(0, 20);
 }
@@ -122,7 +129,7 @@ function percent(part, total) {
 }
 
 /** Página de estadísticas de los últimos 30 días. */
-function statsPage() {
+async function statsPage() {
   const DAYS = 30;
   const days = [...Array(DAYS)].map((_, i) =>
     new Date(Date.now() - i * 864e5).toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" })
@@ -130,8 +137,8 @@ function statsPage() {
   const fromDay = days[DAYS - 1];
   const madridDay = (utc) => new Date(utc.replace(" ", "T") + "Z").toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" });
 
-  const visits = Object.fromEntries(db.visitsByDay(fromDay).map((r) => [r.day, r.visits]));
-  const subs = db.subscriptionsSince(fromDay).filter((s) => madridDay(s.created_at) >= fromDay);
+  const visits = Object.fromEntries((await db.visitsByDay(fromDay)).map((r) => [r.day, r.visits]));
+  const subs = (await db.subscriptionsSince(fromDay)).filter((s) => madridDay(s.created_at) >= fromDay);
   const subsByDay = {};
   const subsBySource = {};
   for (const s of subs) {
@@ -140,7 +147,7 @@ function statsPage() {
     const src = s.source || "desconocido";
     subsBySource[src] = (subsBySource[src] || 0) + 1;
   }
-  const visitsBySource = Object.fromEntries(db.visitsBySource(fromDay).map((r) => [r.source, r.visits]));
+  const visitsBySource = Object.fromEntries((await db.visitsBySource(fromDay)).map((r) => [r.source, r.visits]));
 
   const totalVisits = Object.values(visits).reduce((a, b) => a + b, 0);
   const totalSubs = subs.length;
@@ -164,18 +171,26 @@ function statsPage() {
     .join("");
 
   const empty = `<tr><td colspan="4">Todavía no hay datos.</td></tr>`;
+  const active = await db.countActive();
+  const migration = await db.migrationInfo();
+  const migrationNote = migration
+    ? `<p class="stats-note">Copia desde el disco antiguo (SQLite) el ${migration.at.toLocaleString("es-ES", { timeZone: "Europe/Madrid" })}: ` +
+      `${migration.found.subscribers} suscriptores en el disco (${migration.found.active} activos), ${migration.copied.subscribers} copiados; ` +
+      `${migration.copied.issues}/${migration.found.issues} ediciones, ${migration.copied.sends}/${migration.found.sends} envíos y ${migration.copied.visits}/${migration.found.visits} visitas.</p>`
+    : "";
   return `
 <div class="stats">
   <div class="stats-totals">
     <div><span>${totalVisits}</span>visitantes</div>
     <div><span>${totalSubs}</span>altas (30 días)</div>
     <div><span>${percent(trackedSubs, totalVisits)}</span>conversión${trackingStart ? ` desde el ${new Date(trackingStart + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" })}` : ""}</div>
-    <div><span>${db.countActive()}</span>suscriptores activos</div>
+    <div><span>${active}</span>suscriptores activos</div>
   </div>
   <h2>Por día</h2>
   <table><thead><tr><th>Día</th><th>Visitantes</th><th>Altas</th><th>Conversión</th></tr></thead><tbody>${dayRows || empty}</tbody></table>
   <h2>Por origen</h2>
   <table><thead><tr><th>Origen</th><th>Visitantes</th><th>Altas</th><th>Conversión</th></tr></thead><tbody>${sourceRows || empty}</tbody></table>
+  ${migrationNote}
   <p class="stats-note">Últimos 30 días. Visitantes únicos por día, sin cookies ni IPs guardadas. Las altas anteriores a las estadísticas aparecen como origen «desconocido». Para saber cuánto trae un enlace concreto, añádele <code>?ref=nombre</code> (por ejemplo, <code>redly.es/?ref=reddit</code>).</p>
 </div>`;
 }
@@ -218,7 +233,7 @@ const server = http.createServer(async (req, res) => {
       if (!body.consent) {
         return sendJson(res, 400, { ok: false, error: "Tienes que aceptar la política de privacidad." });
       }
-      const { email, token, ...result } = db.addSubscriber(body.email, cleanSource(body.source)); // el token de baja nunca sale al navegador
+      const { email, token, ...result } = await db.addSubscriber(body.email, cleanSource(body.source)); // el token de baja nunca sale al navegador
       if (result.ok && !result.alreadySubscribed) {
         // Aviso al administrador y bienvenida en segundo plano: no hacen esperar al visitante
         notifyNewSubscriber(email, { resubscribed: !!result.resubscribed });
@@ -236,7 +251,7 @@ const server = http.createServer(async (req, res) => {
           source = cleanSource(JSON.parse((await readBody(req, 2000)) || "{}").source);
         } catch {}
         const day = todayInMadrid();
-        db.recordVisit(day, visitorId(req, day), source);
+        await db.recordVisit(day, await visitorId(req, day), source);
       }
       res.writeHead(204);
       return res.end();
@@ -244,11 +259,11 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && url.pathname === "/admin/stats") {
       if (!isAdmin(url)) return sendPage(res, 403, "Acceso denegado", "Clave incorrecta.");
-      return sendPage(res, 200, "Estadísticas", statsPage());
+      return sendPage(res, 200, "Estadísticas", await statsPage());
     }
 
     if (req.method === "GET" && url.pathname === "/unsubscribe") {
-      const done = db.unsubscribe(url.searchParams.get("token"));
+      const done = await db.unsubscribe(url.searchParams.get("token"));
       return done
         ? sendPage(res, 200, "Te has dado de baja", "Ya no recibirás más correos de Redly. Si cambias de idea, puedes volver a suscribirte cuando quieras.")
         : sendPage(res, 400, "Enlace no válido", "Este enlace de baja no es válido o ya lo usaste.");
@@ -260,7 +275,7 @@ const server = http.createServer(async (req, res) => {
 
     // Portada de la web: titulares y comparativa de la última edición publicada
     if (req.method === "GET" && url.pathname === "/api/today") {
-      const issue = db.latestIssue();
+      const issue = await db.latestIssue();
       if (!issue) return sendJson(res, 200, { ok: false });
       const { intro, sections = [], comparisons = [] } = issue.content;
       const stories = sections.flatMap((s) =>
@@ -278,7 +293,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && url.pathname === "/admin/subscribers") {
       if (!isAdmin(url)) return sendPage(res, 403, "Acceso denegado", "Clave incorrecta.");
-      const rows = db.allSubscribers();
+      const rows = await db.allSubscribers();
       const csv = ["email,alta,baja", ...rows.map((r) => [r.email, r.created_at, r.unsubscribed_at].map(csvCell).join(","))].join("\n");
       res.writeHead(200, {
         "Content-Type": "text/csv; charset=utf-8",
@@ -291,9 +306,16 @@ const server = http.createServer(async (req, res) => {
     // suscriptores que aún no la han recibido. Cada uno la recibe una sola vez.
     if (req.method === "GET" && url.pathname === "/admin/welcome-pending") {
       if (!isAdmin(url)) return sendPage(res, 403, "Acceso denegado", "Clave incorrecta.");
-      const pending = db.unwelcomedSubscribers();
+      const pending = await db.unwelcomedSubscribers();
       const sent = await sendWelcome(pending);
       return sendPage(res, 200, "Bienvenidas enviadas", `Se ha enviado el correo de bienvenida a ${sent} de ${pending.length} suscriptores pendientes.`);
+    }
+
+    // Lo llama el workflow de GitHub Actions alrededor de las 8:00: despierta el servidor (plan gratuito)
+    // y lanza el envío si ya es la hora y no se ha enviado hoy. Responde enseguida; el envío sigue detrás.
+    if (req.method === "GET" && url.pathname === "/admin/run-daily") {
+      if (!isAdmin(url)) return sendJson(res, 403, { ok: false, error: "Clave incorrecta" });
+      return sendJson(res, 200, { ok: true, status: await dailyStatus() });
     }
 
     if (req.method === "GET") return serveStatic(req, res, url.pathname);
@@ -310,10 +332,12 @@ const server = http.createServer(async (req, res) => {
 let sending = false;
 let retryAfter = 0; // tras un fallo, espera 30 min antes de reintentar
 async function tick() {
-  if (sending || Date.now() < retryAfter || !isAfterSendTime() || db.alreadySentOn(todayInMadrid())) return;
+  if (sending || Date.now() < retryAfter || !isAfterSendTime()) return;
 
+  // Se marca antes de mirar la base de datos: el programador y /admin/run-daily no pueden enviar a la vez
   sending = true;
   try {
+    if (await db.alreadySentOn(todayInMadrid())) return;
     await runDailySend();
   } catch (err) {
     console.error("Error enviando la newsletter:", err.message);
@@ -323,8 +347,26 @@ async function tick() {
   }
 }
 
-server.listen(PORT, () => {
-  console.log(`Redly escuchando en http://localhost:${PORT}`);
-  console.log(`Suscriptores activos: ${db.countActive()} · Envío diario a las ${SEND_TIME} (Madrid)`);
-  setInterval(tick, 60 * 1000);
-});
+/** Estado del envío de hoy para /admin/run-daily; si toca, lo lanza (sin esperar a que termine). */
+async function dailyStatus() {
+  if (sending) return "enviando";
+  if (!isAfterSendTime()) return `antes de las ${SEND_TIME}`;
+  if (await db.alreadySentOn(todayInMadrid())) return "ya enviada hoy";
+  if (Date.now() < retryAfter) return "falló hace poco; se reintentará";
+  tick();
+  return "empieza el envío";
+}
+
+db.connect()
+  .then(async () => {
+    const active = await db.countActive();
+    server.listen(PORT, () => {
+      console.log(`Redly escuchando en http://localhost:${PORT}`);
+      console.log(`Suscriptores activos: ${active} · Envío diario a las ${SEND_TIME} (Madrid)`);
+      setInterval(tick, 60 * 1000);
+    });
+  })
+  .catch((err) => {
+    console.error(`No se puede conectar con MongoDB: ${err.message}. Revisa MONGO_URI.`);
+    process.exit(1);
+  });
