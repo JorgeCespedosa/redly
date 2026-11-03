@@ -4,21 +4,14 @@ services:
   - type: web
     name: redly
     runtime: node
-    plan: starter            # siempre encendido (el gratuito se duerme y no enviaría a las 8:00)
+    plan: free               # se duerme sin visitas: el envío de las 8:00 lo despierta .github/workflows/envio-diario.yml
     region: frankfurt        # la más cercana a España
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /healthz
-    # El disco ya solo guarda el SQLite ANTIGUO: al arrancar con MONGO_URI se copia a MongoDB (src/db.js).
-    # Cuando /admin/stats confirme la copia, se quitan el disco y DATA_DIR y se pasa a plan: free.
-    disk:
-      name: redly-data
-      mountPath: /var/data
-      sizeGB: 1
+    # Sin disco: los datos viven en MongoDB Atlas (MONGO_URI). El SQLite antiguo ya se copió (ver /admin/stats).
     # Dominios (redly.es y www.redly.es): se añaden a mano en Settings > Custom Domains
     envVars:
-      - key: DATA_DIR
-        value: /var/data
       - key: PUBLIC_URL
         value: https://www.redly.es
       - key: NEWSLETTER_FROM

@@ -58,8 +58,8 @@ git push -u origin main
 ### 2. Crear el servicio en Render
 
 1. En [Render](https://dashboard.render.com): **New → Blueprint** y elige el repositorio.
-2. Render lee `render.yaml` y crea el servicio `redly` (plan Starter, Frankfurt)
-   con un disco de 1 GB en `/var/data` para la base de datos.
+2. Render lee `render.yaml` y crea el servicio `redly` (plan gratuito, Frankfurt).
+   Los datos van en MongoDB Atlas: pon su cadena en `MONGO_URI`.
 3. Te pedirá las dos claves secretas: `ANTHROPIC_API_KEY` y `RESEND_API_KEY`.
    El resto de variables ya vienen configuradas; `ADMIN_KEY` la genera Render
    (la ves en *Environment*).
@@ -109,7 +109,6 @@ verificado no se puede enviar desde `redaccion@redly.es`.
 | `SEND_TIME` | Hora de envío, hora de Madrid (`08:00`) |
 | `ADMIN_KEY` | Clave para descargar la lista de suscriptores |
 | `MONGO_URI` | MongoDB Atlas (base de datos `redly`) |
-| `DATA_DIR` | Solo para la copia única desde el SQLite antiguo (disco `/var/data`) |
 
 ## Pendiente antes de lanzar
 
