@@ -77,7 +77,8 @@ router.get('/:id', async (req, res) => {
 // Responde si la caja pertenece a esta hoja y cuántas van leídas.
 router.post('/:id/escaneos', async (req, res) => {
   const codigo = String(req.body?.codigo || '').trim().toUpperCase();
-  if (!/^P\d{4,6}-\d{1,2}$/.test(codigo)) {
+  // 261105-K7Q4-1 (o P0001-1 de los primeros pedidos)
+  if (!/^[A-Z0-9-]{4,20}-\d{1,2}$/.test(codigo)) {
     return res.json({ enHoja: false, codigo, mensaje: 'Ese código no es de una caja nuestra' });
   }
   const entrega = await buscarEntrega(req);

@@ -1,3 +1,6 @@
+.pestanas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+.pestana { min-height: 52px; padding: 0 6px; font-size: 0.95rem; background: #fff; color: var(--texto); border: 2px solid var(--borde); }
+.pestana.activa { background: var(--oscuro); color: #fff; border-color: var(--oscuro); }
 .filtros label { margin-top: 8px; }
 .sin-margen { margin-top: 0; }
 .resumen { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 14px; font-weight: 600; }

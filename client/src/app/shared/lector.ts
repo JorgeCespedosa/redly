@@ -8,7 +8,7 @@ export interface ResultadoLectura {
 }
 
 /**
- * Lee códigos de caja (P0001-1) de tres formas:
+ * Lee códigos de caja (261105-K7Q4-1) de tres formas:
  *  - con la cámara del móvil (botón «Escanear con la cámara», necesita HTTPS),
  *  - con un lector USB/Bluetooth, que «escribe» el código en la casilla y pulsa Intro,
  *  - escribiéndolo a mano.
@@ -22,7 +22,7 @@ export interface ResultadoLectura {
       <button type="button" class="verde" (click)="abrirCamara()">📷 Escanear con la cámara</button>
       <form class="manual" (ngSubmit)="enviarManual()">
         <input name="codigo" [(ngModel)]="manual" autocomplete="off" autocapitalize="characters"
-               placeholder="o escribe / usa el lector: P0001-1" aria-label="Código de caja" />
+               placeholder="o escribe / usa el lector: 261105-K7Q4-1" aria-label="Código de caja" />
         <button type="submit" class="secundario">OK</button>
       </form>
     </div>

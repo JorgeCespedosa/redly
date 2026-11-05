@@ -1,4 +1,9 @@
-.foto { display: block; max-width: 100%; max-height: 360px; border-radius: 10px; margin: 12px 0; }
+.foto { display: block; max-width: 100%; max-height: 420px; border-radius: 10px; margin: 12px 0; }
+.foto-recogida { margin-top: 16px; }
+.foto-recogida h2 { margin-top: 0; }
+.estado-foto { font-size: 1.15rem; font-weight: 700; padding: 12px 14px; border-radius: 10px; background: #e3f3e7; color: var(--verde); margin: 0 0 8px; }
+.estado-foto.mal { background: #fde8e7; color: var(--rojo); }
+.estado-foto.subiendo { background: #fff4e0; color: var(--naranja); }
 .desactivado { opacity: 0.5; pointer-events: none; }
 
 .comprobar { margin-top: 16px; }

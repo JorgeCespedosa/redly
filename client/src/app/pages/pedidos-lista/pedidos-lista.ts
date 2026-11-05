@@ -7,14 +7,22 @@ import { ESTADOS, Estado, Pedido, textoEstado, textoIncidencia } from '../../cor
 import { fechaCorta, fechaHora, hoy, kg } from '../../shared/formato';
 import { Lector, ResultadoLectura, avisar } from '../../shared/lector';
 
-const CLAVE_FILTRO = 'pedidos.filtro';
+const CLAVE_FILTRO = 'pedidos.filtro.v2';
+
+// Pestañas de la lista. Por defecto, «Todos»: los pedidos enviados no desaparecen.
+const PESTANAS = [
+  { valor: '', texto: 'Todos' },
+  { valor: 'abiertos', texto: 'Sin enviar' },
+  { valor: 'entregado_agencia,entregado_cliente', texto: 'Enviados' },
+  { valor: 'incidencia', texto: 'Incidencias' },
+];
 
 function filtroGuardado(): FiltroPedidos {
   try {
-    const { desde, hasta, estado = 'abiertos', q } = JSON.parse(sessionStorage.getItem(CLAVE_FILTRO) || '{}');
+    const { desde, hasta, estado = '', q } = JSON.parse(sessionStorage.getItem(CLAVE_FILTRO) || '{}');
     return { desde, hasta, estado, q };
   } catch {
-    return { estado: 'abiertos' };
+    return { estado: '' };
   }
 }
 
@@ -29,6 +37,7 @@ export class PedidosLista implements OnInit {
   private router = inject(Router);
 
   estados = ESTADOS;
+  pestanas = PESTANAS;
   textoEstado = textoEstado;
   textoIncidencia = textoIncidencia;
   fechaCorta = fechaCorta;
@@ -89,7 +98,12 @@ export class PedidosLista implements OnInit {
   }
 
   limpiar() {
-    this.filtro = { estado: 'abiertos' };
+    this.filtro = { estado: '' };
+    this.buscar();
+  }
+
+  elegirPestana(valor: string) {
+    this.filtro = { ...this.filtro, estado: valor };
     this.buscar();
   }
 

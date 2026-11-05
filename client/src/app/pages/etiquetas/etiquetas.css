@@ -20,8 +20,8 @@
 .etiqueta p { margin: 0; }
 
 .cabecera { display: flex; justify-content: space-between; align-items: center; border-bottom: 0.8mm solid #000; padding-bottom: 1.5mm; }
-.pedido { font-size: 9mm; font-weight: 900; letter-spacing: 0.3mm; }
-.fecha { font-size: 4.5mm; font-weight: 700; }
+.pedido { font-size: 7.5mm; font-weight: 900; white-space: nowrap; }
+.fecha { font-size: 4mm; font-weight: 700; white-space: nowrap; }
 
 .remitente { font-size: 2.6mm; line-height: 1.25; margin: 1.5mm 0 2mm !important; }
 

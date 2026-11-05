@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const mongoose = require('mongoose');
 const { Pedido, ESTADOS, TIPOS_INCIDENCIA } = require('../models/pedido');
@@ -55,9 +56,24 @@ function leerDatosPedido(body) {
   };
 }
 
-const cajasDe = (numero, pesos) => pesos.map((pesoKg, i) => ({
-  n: i + 1, pesoKg, codigo: `P${String(numero).padStart(4, '0')}-${i + 1}`,
+// Código de caja = código del pedido + número de caja: 261105-K7Q4-1
+const cajasDe = (codigo, pesos) => pesos.map((pesoKg, i) => ({
+  n: i + 1, pesoKg, codigo: `${codigo}-${i + 1}`,
 }));
+
+// Código de pedido: fecha (AAMMDD) + 4 caracteres al azar, p. ej. 261105-K7Q4.
+// No es correlativo, así que no deja ver cuántos pedidos se hacen. Sin I, O, 0 ni 1 para no confundirlos.
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+async function codigoNuevo(empresaId, dia) {
+  const fecha = dia.slice(2).replace(/-/g, '');
+  for (let intento = 0; intento < 10; intento++) {
+    let azar = '';
+    for (let i = 0; i < 4; i++) azar += LETRAS[crypto.randomInt(LETRAS.length)];
+    const codigo = `${fecha}-${azar}`;
+    if (!(await Pedido.exists({ empresaId, codigo }))) return codigo;
+  }
+  throw new Error('No se ha podido generar un código de pedido');
+}
 
 // Guarda o actualiza el cliente habitual con los últimos datos usados.
 async function guardarCliente(empresaId, clienteId, destinatario) {
@@ -86,7 +102,7 @@ const apunte = (req, estado, nota) => ({
 });
 
 // Lista con filtros: desde, hasta (AAAA-MM-DD), estado (uno, varios separados por comas
-// o "abiertos"), q (nombre, localidad o número) e ids (para imprimir etiquetas de varios).
+// o "abiertos"), q (nombre, localidad, código de pedido o de caja) e ids (para imprimir etiquetas de varios).
 router.get('/', async (req, res) => {
   const { desde, hasta, estado, q, ids } = req.query;
   const filtro = { empresaId: req.usuario.empresaId };
@@ -105,12 +121,12 @@ router.get('/', async (req, res) => {
     }
     if (q && String(q).trim()) {
       const limpio = String(q).trim();
-      // "P-0001", "P0001", "P0001-1" (código de caja) o "1" -> pedido número 1
-      const codigo = limpio.match(/^p?-?(\d{1,6})(?:-\d+)?$/i);
-      const num = codigo ? Number(codigo[1]) : 0;
       const re = new RegExp(escaparRegex(limpio), 'i');
-      filtro.$or = [{ 'destinatario.nombre': re }, { 'destinatario.localidad': re }];
-      if (num) filtro.$or.push({ numero: num });
+      filtro.$or = [
+        { 'destinatario.nombre': re }, { 'destinatario.localidad': re },
+        { codigo: re }, // "K7Q4", "261105-K7Q4"…
+        { 'cajas.codigo': limpio.toUpperCase() }, // código de caja leído con el escáner: 261105-K7Q4-1
+      ];
     }
   }
   const pedidos = await Pedido.find(filtro).select('-historial').sort({ numero: ids ? 1 : -1 }).limit(500);
@@ -175,15 +191,18 @@ router.post('/', async (req, res) => {
   const datos = leerDatosPedido(req.body);
   const empresaId = req.usuario.empresaId;
   const clienteId = await guardarCliente(empresaId, req.body?.clienteId, datos.destinatario);
+  // El número correlativo es interno (sirve para ordenar); hacia fuera solo se ve el código.
   const numero = await siguienteNumero(`pedido:${empresaId}`);
+  const dia = diaDe();
+  const codigo = await codigoNuevo(empresaId, dia);
   const pedido = await Pedido.create({
     empresaId,
     numero,
-    codigo: `P-${String(numero).padStart(4, '0')}`,
-    dia: diaDe(),
+    codigo,
+    dia,
     clienteId,
     destinatario: datos.destinatario,
-    cajas: cajasDe(numero, datos.pesos),
+    cajas: cajasDe(codigo, datos.pesos),
     contenido: datos.contenido,
     observaciones: datos.observaciones,
     estado: 'pendiente',
@@ -203,7 +222,7 @@ router.put('/:id', async (req, res) => {
   }
   const datos = leerDatosPedido(req.body);
   pedido.destinatario = datos.destinatario;
-  pedido.cajas = cajasDe(pedido.numero, datos.pesos);
+  pedido.cajas = cajasDe(pedido.codigo.replace(/^P-(\d+)$/, 'P$1'), datos.pesos); // P-0001: pedidos antiguos
   pedido.contenido = datos.contenido;
   pedido.observaciones = datos.observaciones;
   pedido.clienteId = await guardarCliente(req.usuario.empresaId, req.body?.clienteId || pedido.clienteId, datos.destinatario);

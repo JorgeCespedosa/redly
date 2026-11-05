@@ -18,7 +18,7 @@ const destinatarioSchema = new Schema({
 const cajaSchema = new Schema({
   n: { type: Number, required: true },
   pesoKg: { type: Number, required: true, min: 0.01, max: 200 },
-  codigo: { type: String, required: true }, // P0001-1
+  codigo: { type: String, required: true }, // 261105-K7Q4-1
 }, { _id: false });
 
 const historialSchema = new Schema({
@@ -32,7 +32,7 @@ const historialSchema = new Schema({
 const pedidoSchema = new Schema({
   empresaId: { type: String, required: true },
   numero: { type: Number, required: true },
-  codigo: { type: String, required: true }, // P-0001
+  codigo: { type: String, required: true }, // 261105-K7Q4
   dia: { type: String, required: true },    // "2026-12-18": día de alta en hora de Madrid
   clienteId: { type: Schema.Types.ObjectId, ref: 'Cliente' },
   destinatario: { type: destinatarioSchema, required: true },
@@ -56,6 +56,8 @@ const pedidoSchema = new Schema({
 }, { timestamps: true });
 
 pedidoSchema.index({ empresaId: 1, numero: 1 }, { unique: true });
+pedidoSchema.index({ empresaId: 1, codigo: 1 }, { unique: true });
+pedidoSchema.index({ empresaId: 1, 'cajas.codigo': 1 });
 pedidoSchema.index({ empresaId: 1, dia: -1 });
 pedidoSchema.index({ empresaId: 1, estado: 1 });
 

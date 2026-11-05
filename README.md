@@ -71,7 +71,7 @@ La hoja de entrega se imprime en A4 en la impresora normal.
 
 ## Escanear cajas
 
-Cada etiqueta lleva un código CODE128 (`P0001-1` = pedido 1, caja 1). Se puede leer:
+Cada etiqueta lleva un código CODE128 (`261105-K7Q4-1` = caja 1 del pedido 261105-K7Q4). Se puede leer:
 
 - Con la cámara del móvil: botón «Escanear con la cámara». Solo funciona con `https://`
   (en Render sí; en pruebas desde el móvil por la red de casa, no).

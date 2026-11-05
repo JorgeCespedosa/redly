@@ -6,14 +6,24 @@
     <div class="ok">Pedidos marcados como «Entregado a agencia» el {{ fechaHora(e.generadaEn) }}</div>
     <div class="acciones">
       <button type="button" class="verde" (click)="imprimir()">Imprimir hoja (A4)</button>
-      <label class="boton" [class.desactivado]="subiendo()">
-        {{ subiendo() ? 'Subiendo foto…' : (e.tieneFoto ? 'Cambiar foto de la recogida' : 'Hacer foto de la recogida') }}
-        <input type="file" accept="image/*" capture="environment" hidden [disabled]="subiendo()" (change)="subirFoto($event)" />
-      </label>
       <a class="boton secundario" routerLink="/entregas">Volver</a>
     </div>
-    @if (aviso()) { <p class="ayuda">{{ aviso() }}</p> }
-    @if (fotoUrl()) { <img class="foto" [src]="fotoUrl()" alt="Foto de la recogida" /> }
+
+    <section class="tarjeta foto-recogida" id="foto">
+      <h2>Foto de la recogida</h2>
+      @if (subiendo()) {
+        <p class="estado-foto subiendo">⏳ Subiendo la foto… no cierres esta pantalla.</p>
+      } @else if (aviso(); as a) {
+        <p class="estado-foto" [class.mal]="!a.ok">{{ a.texto }}</p>
+      } @else if (!e.tieneFoto) {
+        <p class="ayuda">Haz una foto de las cajas con el transportista. Queda guardada con esta hoja para poder reclamar.</p>
+      }
+      @if (fotoUrl()) { <img class="foto" [src]="fotoUrl()" alt="Foto de la recogida" /> }
+      <label class="boton" [class.verde]="!e.tieneFoto" [class.secundario]="e.tieneFoto" [class.desactivado]="subiendo()">
+        📷 {{ e.tieneFoto ? 'Cambiar la foto' : 'Hacer foto de la recogida' }}
+        <input type="file" accept="image/*" capture="environment" hidden [disabled]="subiendo()" (change)="subirFoto($event)" />
+      </label>
+    </section>
 
     <section class="tarjeta comprobar">
       <h2>Comprobar la carga</h2>

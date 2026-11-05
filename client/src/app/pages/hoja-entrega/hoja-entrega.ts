@@ -28,7 +28,7 @@ export class HojaEntrega implements OnInit, OnDestroy {
   cargando = signal(true);
   subiendo = signal(false);
   error = signal('');
-  aviso = signal('');
+  aviso = signal<{ ok: boolean; texto: string } | null>(null);
 
   lectura = signal<ResultadoLectura | null>(null);
 
@@ -90,7 +90,7 @@ export class HojaEntrega implements OnInit, OnDestroy {
       if (anterior) URL.revokeObjectURL(anterior);
       this.fotoUrl.set(URL.createObjectURL(blob));
     } catch {
-      this.aviso.set('No se ha podido cargar la foto');
+      this.aviso.set({ ok: false, texto: 'Hay una foto guardada pero no se ha podido cargar. Recarga la página.' });
     }
   }
 
@@ -103,19 +103,26 @@ export class HojaEntrega implements OnInit, OnDestroy {
     const archivo = campo.files?.[0];
     if (!archivo) return;
     this.subiendo.set(true);
-    this.error.set('');
-    this.aviso.set('');
+    this.aviso.set(null);
     try {
       const reducida = await reducirFoto(archivo);
       await this.api.subirFoto(this.id(), reducida);
       this.entrega.update((e) => (e ? { ...e, tieneFoto: true } : e));
-      await this.cargarFoto();
-      this.aviso.set('Foto guardada');
+      // Se muestra la misma foto que se ha subido, sin volver a descargarla.
+      const anterior = this.fotoUrl();
+      if (anterior) URL.revokeObjectURL(anterior);
+      this.fotoUrl.set(URL.createObjectURL(reducida));
+      const hora = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      this.aviso.set({ ok: true, texto: `✔ Foto de la recogida guardada a las ${hora}` });
+      avisar(true);
     } catch (err) {
-      this.error.set(err instanceof Error && !('status' in err) ? err.message : mensajeError(err));
+      const texto = err instanceof Error && !('status' in err) ? err.message : mensajeError(err);
+      this.aviso.set({ ok: false, texto: `✖ No se ha guardado la foto: ${texto}` });
+      avisar(false);
     } finally {
       this.subiendo.set(false);
       campo.value = '';
+      document.getElementById('foto')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 }
