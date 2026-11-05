@@ -43,7 +43,7 @@
 @for (p of pedidos(); track p._id) {
   <article class="tarjeta pedido" [attr.data-estado]="p.estado">
     <div class="arriba">
-      <span class="codigo">{{ p.codigo }}</span>
+      <a class="codigo" [routerLink]="['/pedidos', p._id]">{{ p.codigo }}</a>
       <span class="fecha">{{ fechaCorta(p.dia) }}</span>
     </div>
     <p class="nombre">{{ p.destinatario.nombre }}</p>
@@ -52,7 +52,9 @@
     @if (p.contenido) { <p class="nota"><strong>Contenido:</strong> {{ p.contenido }}</p> }
     @if (p.observaciones) { <p class="nota"><strong>Obs.:</strong> {{ p.observaciones }}</p> }
     @if (p.entregadoAgenciaEn) { <p class="nota">Entregado a la agencia: {{ fechaHora(p.entregadoAgenciaEn) }}</p> }
-    @if (p.estado === 'incidencia' && p.incidencia?.nota) { <p class="nota incidencia">Incidencia: {{ p.incidencia?.nota }}</p> }
+    @if (p.estado === 'incidencia') {
+      <p class="nota incidencia">Incidencia: {{ textoIncidencia(p.incidencia?.tipo) }}{{ p.incidencia?.nota ? ' · ' + p.incidencia?.nota : '' }}</p>
+    }
 
     <div class="estados" role="group" aria-label="Estado del pedido">
       @for (e of estados; track e.valor) {
@@ -62,6 +64,7 @@
     </div>
 
     <div class="acciones">
+      <a class="boton secundario" [routerLink]="['/pedidos', p._id]">Ficha</a>
       <a class="boton secundario" routerLink="/etiquetas" [queryParams]="{ ids: p._id }">Etiquetas</a>
       <a class="boton secundario" [routerLink]="['/pedidos', p._id, 'editar']">Editar</a>
     </div>

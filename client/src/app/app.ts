@@ -11,6 +11,7 @@ import { AuthService } from './core/auth.service';
         <a routerLink="/pedidos/nuevo" routerLinkActive="activo" class="nuevo">+ Nuevo</a>
         <a routerLink="/pedidos" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Pedidos</a>
         <a routerLink="/entregas" routerLinkActive="activo">Entregas</a>
+        <a routerLink="/incidencias" routerLinkActive="activo">Incidencias</a>
         <button type="button" class="salir" (click)="auth.salir()">Salir</button>
       </nav>
     }

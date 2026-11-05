@@ -54,8 +54,8 @@ export class ApiService {
   editarPedido(id: string, datos: DatosPedido) {
     return firstValueFrom(this.http.put<Pedido>(`/api/pedidos/${id}`, datos));
   }
-  cambiarEstado(id: string, estado: Estado, nota?: string) {
-    return firstValueFrom(this.http.patch<Pedido>(`/api/pedidos/${id}/estado`, { estado, nota }));
+  cambiarEstado(id: string, estado: Estado, nota?: string, tipo?: string) {
+    return firstValueFrom(this.http.patch<Pedido>(`/api/pedidos/${id}/estado`, { estado, nota, tipo }));
   }
 
   candidatos() {

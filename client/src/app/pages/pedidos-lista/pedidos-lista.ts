@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, FiltroPedidos } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
-import { ESTADOS, Estado, Pedido, textoEstado } from '../../core/modelos';
+import { ESTADOS, Estado, Pedido, textoEstado, textoIncidencia } from '../../core/modelos';
 import { fechaCorta, fechaHora, hoy, kg } from '../../shared/formato';
 import { Lector, ResultadoLectura, avisar } from '../../shared/lector';
 
@@ -30,6 +30,7 @@ export class PedidosLista implements OnInit {
 
   estados = ESTADOS;
   textoEstado = textoEstado;
+  textoIncidencia = textoIncidencia;
   fechaCorta = fechaCorta;
   fechaHora = fechaHora;
   kg = kg;
@@ -93,15 +94,14 @@ export class PedidosLista implements OnInit {
 
   async cambiarEstado(p: Pedido, estado: Estado) {
     if (p.estado === estado || this.cambiando()) return;
-    let nota: string | undefined;
+    // La incidencia necesita tipo y nota: se apunta en la ficha del pedido.
     if (estado === 'incidencia') {
-      const texto = prompt('¿Qué ha pasado? (no ha llegado, caja abierta, peso distinto…)');
-      if (texto === null) return;
-      nota = texto;
+      this.router.navigate(['/pedidos', p._id], { fragment: 'incidencia' });
+      return;
     }
     this.cambiando.set(p._id);
     try {
-      const actualizado = await this.api.cambiarEstado(p._id, estado, nota);
+      const actualizado = await this.api.cambiarEstado(p._id, estado);
       this.pedidos.update((l) => l.map((x) => (x._id === p._id ? { ...x, ...actualizado } : x)));
     } catch (e) {
       alert(mensajeError(e));

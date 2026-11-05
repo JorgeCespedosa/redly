@@ -8,7 +8,18 @@ export const ESTADOS: { valor: Estado; texto: string }[] = [
   { valor: 'incidencia', texto: 'Incidencia' },
 ];
 
-export const textoEstado = (e: Estado) => ESTADOS.find((x) => x.valor === e)?.texto ?? e;
+export type TipoIncidencia = 'no_llegado' | 'caja_abierta' | 'peso_distinto' | 'otro';
+
+export const TIPOS_INCIDENCIA: { valor: TipoIncidencia; texto: string }[] = [
+  { valor: 'no_llegado', texto: 'No ha llegado' },
+  { valor: 'caja_abierta', texto: 'Caja abierta o dañada' },
+  { valor: 'peso_distinto', texto: 'Peso distinto' },
+  { valor: 'otro', texto: 'Otro' },
+];
+
+export const textoIncidencia = (t?: string) => TIPOS_INCIDENCIA.find((x) => x.valor === t)?.texto ?? 'Otro';
+
+export const textoEstado =(e: Estado) => ESTADOS.find((x) => x.valor === e)?.texto ?? e;
 
 export interface Destinatario {
   nombre: string;
@@ -42,9 +53,11 @@ export interface Pedido {
   contenido: string;
   observaciones: string;
   estado: Estado;
+  entregaId?: string;
   entregadoAgenciaEn?: string;
   seguimiento?: string;
-  incidencia?: { tipo?: string; nota?: string; fecha?: string };
+  incidencia?: { tipo?: TipoIncidencia; nota?: string; fecha?: string };
+  historial?: { estado: Estado; fecha: string; usuarioNombre?: string; nota?: string }[];
   createdAt: string;
 }
 

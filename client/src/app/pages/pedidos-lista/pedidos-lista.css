@@ -11,7 +11,7 @@
 .pedido p { margin: 4px 0; }
 
 .arriba { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-.codigo { font-size: 1.3rem; font-weight: 800; }
+.codigo { font-size: 1.3rem; font-weight: 800; color: var(--azul); }
 .fecha { margin-left: auto; color: var(--suave); }
 .nombre { font-size: 1.2rem; font-weight: 700; }
 .donde, .nota { color: #444; }
