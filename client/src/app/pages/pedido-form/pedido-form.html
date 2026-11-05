@@ -111,4 +111,10 @@
       {{ guardando() ? 'Guardando…' : 'Guardar pedido' }}
     </button>
   </form>
+
+  @if (pedidoEditado()) {
+    <div class="eliminar">
+      <button type="button" class="peligro" (click)="eliminar()">Eliminar pedido</button>
+    </div>
+  }
 }

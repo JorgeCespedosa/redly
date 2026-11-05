@@ -26,3 +26,4 @@
 .pie-cajas { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .total { font-size: 1.15rem; font-weight: 750; }
 .guardar { margin-top: 4px; min-height: 58px; font-size: 1.1rem; }
+.eliminar { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--linea); text-align: center; }

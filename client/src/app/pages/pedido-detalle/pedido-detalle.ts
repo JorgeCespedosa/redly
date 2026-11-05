@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { confirmarYEliminar } from '../../shared/eliminar-pedido';
 import { ApiService } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
 import {
@@ -23,6 +24,7 @@ export class PedidoDetalle implements OnInit {
   id = input.required<string>();
   private api = inject(ApiService);
   private ruta = inject(ActivatedRoute);
+  private router = inject(Router);
 
   tipos = TIPOS_INCIDENCIA;
   remitente = REMITENTE;
@@ -83,5 +85,10 @@ export class PedidoDetalle implements OnInit {
 
   imprimir() {
     window.print();
+  }
+
+  async eliminar() {
+    const p = this.pedido();
+    if (p && (await confirmarYEliminar(this.api, p))) this.router.navigate(['/pedidos']);
   }
 }

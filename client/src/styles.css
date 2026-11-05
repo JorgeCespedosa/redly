@@ -80,6 +80,9 @@ button, .boton {
 button:hover, .boton:hover { background: var(--hover); }
 button.principal, .boton.principal { background: var(--tinta); border-color: var(--tinta); color: #fff; }
 button.principal:hover, .boton.principal:hover { background: #2e2e2e; }
+/* Acción que borra algo: blanca con texto rojo, siempre con confirmación. */
+button.peligro, .boton.peligro { color: var(--rojo); border-color: #e9b9be; }
+button.peligro:hover, .boton.peligro:hover { background: var(--error-fondo); }
 button:disabled { opacity: 0.45; cursor: default; }
 .ancho { width: 100%; }
 label.boton { margin: 0; }

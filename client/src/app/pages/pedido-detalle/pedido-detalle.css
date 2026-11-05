@@ -36,3 +36,5 @@ tfoot td { font-weight: 750; border-bottom: 0; }
   .ficha { padding: 0; border: 0; font-size: 12px; }
   .bloque { break-inside: avoid; }
 }
+
+.eliminar { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--linea); text-align: center; }

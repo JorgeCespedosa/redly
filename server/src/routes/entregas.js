@@ -1,7 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Entrega = require('../models/entrega');
-const { Pedido } = require('../models/pedido');
+const { Pedido, VISIBLES } = require('../models/pedido');
 const { apunte } = require('./pedidos');
 const { diaDe, esDia, ErrorUsuario } = require('../util');
 
@@ -21,7 +21,7 @@ async function buscarEntrega(req) {
 
 // Pedidos que aún no se han entregado (para elegir cuáles van en la hoja).
 router.get('/candidatos', async (req, res) => {
-  const pedidos = await Pedido.find({ empresaId: req.usuario.empresaId, estado: { $in: ABIERTOS } })
+  const pedidos = await Pedido.find({ empresaId: req.usuario.empresaId, estado: { $in: ABIERTOS }, ...VISIBLES })
     .select(CAMPOS_PEDIDO).sort({ numero: 1 });
   res.json(pedidos);
 });
@@ -40,7 +40,7 @@ router.post('/', async (req, res) => {
   const ids = (Array.isArray(req.body?.pedidoIds) ? req.body.pedidoIds : []).filter(mongoose.isValidObjectId);
   if (!ids.length) throw new ErrorUsuario('Marca al menos un pedido');
 
-  const pedidos = await Pedido.find({ _id: { $in: ids }, empresaId, estado: { $in: ABIERTOS } });
+  const pedidos = await Pedido.find({ _id: { $in: ids }, empresaId, estado: { $in: ABIERTOS }, ...VISIBLES });
   if (pedidos.length !== ids.length) {
     throw new ErrorUsuario('Algún pedido ya se ha entregado o ha cambiado. Recarga la página y vuelve a probar.', 409);
   }

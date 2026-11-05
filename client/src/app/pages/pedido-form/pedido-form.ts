@@ -7,6 +7,7 @@ import { ApiService, DatosPedido } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
 import { Cliente, Pedido, textoEstado } from '../../core/modelos';
 import { kg, leerPeso, provinciaDeCp } from '../../shared/formato';
+import { confirmarYEliminar } from '../../shared/eliminar-pedido';
 
 const PESO = /^\d{1,3}([.,]\d{1,2})?$/;
 
@@ -185,5 +186,10 @@ export class PedidoForm implements OnInit {
     this.form.reset();
     this.ajustarCajas();
     window.scrollTo(0, 0);
+  }
+
+  async eliminar() {
+    const p = this.pedidoEditado();
+    if (p && (await confirmarYEliminar(this.api, p))) this.router.navigate(['/pedidos']);
   }
 }

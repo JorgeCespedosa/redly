@@ -91,3 +91,6 @@ Dónde se usa:
 - Una vez entregado a la agencia, un pedido ya no deja cambiar cajas, pesos ni dirección
   (son la prueba para reclamar). Solo las observaciones.
 - Cada cambio de estado queda en `historial`, con quién y cuándo.
+- Eliminar un pedido (botón en su ficha o al editarlo) es recuperable: se marca
+  `eliminado: true` y deja de verse en la app, pero sigue en la base de datos. Para
+  recuperarlo, poner `eliminado: false` en ese documento de la colección `pedidos`.

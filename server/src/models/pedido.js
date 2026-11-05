@@ -53,6 +53,10 @@ const pedidoSchema = new Schema({
     fecha: Date,
   },
   creadoPor: { type: Schema.Types.ObjectId, ref: 'Usuario' },
+  // Borrado recuperable: el pedido deja de verse en la app pero sigue en la base de datos.
+  eliminado: { type: Boolean, default: false },
+  eliminadoEn: Date,
+  eliminadoPor: String,
 }, { timestamps: true });
 
 pedidoSchema.index({ empresaId: 1, numero: 1 }, { unique: true });
@@ -67,4 +71,8 @@ pedidoSchema.virtual('totalKg').get(function () {
 pedidoSchema.set('toJSON', { virtuals: true });
 
 const Pedido = model('Pedido', pedidoSchema, 'pedidos');
-module.exports = { Pedido, ESTADOS, TIPOS_INCIDENCIA };
+
+// Filtro para no mostrar los pedidos eliminados ($ne: los pedidos antiguos no tienen el campo).
+const VISIBLES = { eliminado: { $ne: true } };
+
+module.exports = { Pedido, ESTADOS, TIPOS_INCIDENCIA, VISIBLES };

@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const mongoose = require('mongoose');
-const { Pedido, ESTADOS, TIPOS_INCIDENCIA } = require('../models/pedido');
+const { Pedido, ESTADOS, TIPOS_INCIDENCIA, VISIBLES } = require('../models/pedido');
 const Cliente = require('../models/cliente');
 const { siguienteNumero } = require('../models/contador');
 const { diaDe, normalizar, escaparRegex, esDia, ErrorUsuario } = require('../util');
@@ -92,8 +92,8 @@ async function guardarCliente(empresaId, clienteId, destinatario) {
 
 async function buscarPedido(req) {
   if (!idValido(req.params.id)) throw new ErrorUsuario('Pedido no encontrado', 404);
-  const p = await Pedido.findOne({ _id: req.params.id, empresaId: req.usuario.empresaId });
-  if (!p) throw new ErrorUsuario('Pedido no encontrado', 404);
+  const p = await Pedido.findOne({ _id: req.params.id, empresaId: req.usuario.empresaId, ...VISIBLES });
+  if (!p) throw new ErrorUsuario('Pedido no encontrado (puede que se haya eliminado)', 404);
   return p;
 }
 
@@ -105,7 +105,7 @@ const apunte = (req, estado, nota) => ({
 // o "abiertos"), q (nombre, localidad, código de pedido o de caja) e ids (para imprimir etiquetas de varios).
 router.get('/', async (req, res) => {
   const { desde, hasta, estado, q, ids } = req.query;
-  const filtro = { empresaId: req.usuario.empresaId };
+  const filtro = { empresaId: req.usuario.empresaId, ...VISIBLES };
   if (ids) {
     filtro._id = { $in: String(ids).split(',').filter(idValido).slice(0, 300) };
   } else {
@@ -154,7 +154,7 @@ function celda(valor) {
 
 router.get('/exportar', async (req, res) => {
   const { desde, hasta } = req.query;
-  const filtro = { empresaId: req.usuario.empresaId };
+  const filtro = { empresaId: req.usuario.empresaId, ...VISIBLES };
   if (esDia(desde) || esDia(hasta)) {
     filtro.dia = {};
     if (esDia(desde)) filtro.dia.$gte = desde;
@@ -246,6 +246,19 @@ router.patch('/:id/estado', async (req, res) => {
   pedido.historial.push(apunte(req, estado, nota || undefined));
   await pedido.save();
   res.json(pedido);
+});
+
+// Eliminar un pedido. Es recuperable: deja de verse en la app pero queda en la base de datos
+// (eliminado: true), con quién y cuándo lo eliminó. Si ya estaba en una hoja de entrega,
+// esa hoja lo sigue mostrando, porque es lo que se firmó con el transportista.
+router.delete('/:id', async (req, res) => {
+  const pedido = await buscarPedido(req);
+  pedido.eliminado = true;
+  pedido.eliminadoEn = new Date();
+  pedido.eliminadoPor = req.usuario.nombre;
+  pedido.historial.push({ ...apunte(req, pedido.estado, 'Pedido eliminado') });
+  await pedido.save();
+  res.json({ ok: true, codigo: pedido.codigo });
 });
 
 module.exports = router;
