@@ -1,0 +1,31 @@
+.numero { font-size: 2.4rem; font-weight: 800; margin: 8px 0; }
+.opcional { font-weight: 400; color: var(--suave); }
+.rojo { color: var(--rojo); }
+.cp { flex: 0 1 150px; }
+
+.autocompletar { position: relative; }
+.sugerencias {
+  position: absolute; left: 0; right: 0; top: 100%; z-index: 5;
+  list-style: none; margin: 4px 0 0; padding: 0;
+  background: #fff; border: 2px solid var(--azul); border-radius: 10px; overflow: hidden;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+}
+.sugerencias button {
+  width: 100%; min-height: 56px; padding: 8px 14px; border-radius: 0;
+  background: #fff; color: var(--texto); font-weight: 400;
+  flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  border-bottom: 1px solid #eee;
+}
+.sugerencias button:hover, .sugerencias button:focus { background: #eef4fb; }
+.sugerencias span { color: var(--suave); font-size: 0.9rem; }
+
+.agencias { display: flex; gap: 12px; }
+.opcion { flex: 1; min-height: 64px; font-size: 1.3rem; background: #fff; color: var(--texto); border: 3px solid var(--borde); }
+.opcion.elegida { background: var(--azul); color: #fff; border-color: var(--azul); }
+
+.contador { display: flex; gap: 10px; align-items: center; max-width: 280px; }
+.contador button { width: 60px; font-size: 1.6rem; padding: 0; }
+.contador input { text-align: center; font-size: 1.4rem; font-weight: 700; }
+
+.pesos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0 12px; margin-bottom: 12px; }
+.total { font-size: 1.2rem; font-weight: 700; margin: 12px 0 0; }

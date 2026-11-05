@@ -1,0 +1,19 @@
+# Un único servicio: Express sirve la API (/api) y la web Angular compilada.
+services:
+  - type: web
+    name: pedidos
+    runtime: node
+    plan: starter # el gratuito se duerme y tarda ~50 s en despertar
+    region: frankfurt
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/salud
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: MONGODB_URI
+        sync: false # se pega a mano en el panel de Render
+      - key: JWT_SECRET
+        generateValue: true
+      - key: EMPRESA_ID
+        value: gil

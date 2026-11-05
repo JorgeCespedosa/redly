@@ -1,0 +1,39 @@
+# Copia de seguridad diaria de MongoDB Atlas (el plan gratuito M0 no hace copias).
+# Necesita dos secretos en GitHub (Settings → Secrets → Actions):
+#   MONGODB_URI     la misma cadena de conexión que usa Render
+#   BACKUP_PASSWORD contraseña para cifrar la copia (guárdala en lugar seguro)
+# La copia va cifrada porque contiene datos personales de clientes.
+name: Copia de seguridad
+
+on:
+  schedule:
+    - cron: "30 2 * * *" # todos los días a las 02:30 UTC
+  workflow_dispatch: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar mongodump
+        run: |
+          wget -q https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.12.2.deb
+          sudo apt-get install -y ./mongodb-database-tools-ubuntu2404-x86_64-100.12.2.deb
+
+      - name: Volcar y cifrar
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          FECHA=$(date -u +%Y-%m-%d)
+          mongodump --uri="$MONGODB_URI" --archive=pedidos.archive --gzip
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSWORD" \
+              --symmetric --cipher-algo AES256 -o "pedidos-$FECHA.archive.gpg" pedidos.archive
+          rm pedidos.archive
+          ls -lh pedidos-*.gpg
+
+      - name: Guardar 30 días
+        uses: actions/upload-artifact@v4
+        with:
+          name: copia-${{ github.run_id }}
+          path: pedidos-*.gpg
+          retention-days: 30

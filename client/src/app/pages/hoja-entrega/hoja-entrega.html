@@ -1,0 +1,74 @@
+@if (cargando()) { <p class="cargando">Cargando…</p> }
+@if (error()) { <div class="error no-imprimir">{{ error() }}</div> }
+
+@if (entrega(); as e) {
+  <div class="no-imprimir">
+    <div class="ok">Pedidos marcados como «Entregado a agencia» el {{ fechaHora(e.generadaEn) }}</div>
+    <div class="acciones">
+      <button type="button" class="verde" (click)="imprimir()">Imprimir hoja (A4)</button>
+      <label class="boton" [class.desactivado]="subiendo()">
+        {{ subiendo() ? 'Subiendo foto…' : (e.tieneFoto ? 'Cambiar foto de la recogida' : 'Hacer foto de la recogida') }}
+        <input type="file" accept="image/*" capture="environment" hidden [disabled]="subiendo()" (change)="subirFoto($event)" />
+      </label>
+      <a class="boton secundario" routerLink="/entregas">Volver</a>
+    </div>
+    @if (aviso()) { <p class="ayuda">{{ aviso() }}</p> }
+    @if (fotoUrl()) { <img class="foto" [src]="fotoUrl()" alt="Foto de la recogida" /> }
+  </div>
+
+  <article class="hoja">
+    <header>
+      <div>
+        <h1>Hoja de entrega · {{ textoAgencia(e.agencia) }}</h1>
+        <p>Fecha: <strong>{{ fechaCorta(e.dia) }}</strong> · Generada: {{ fechaHora(e.generadaEn) }}{{ e.generadaPorNombre ? ' por ' + e.generadaPorNombre : '' }}</p>
+      </div>
+      <p class="remite">
+        <strong>Remitente</strong><br />
+        {{ remitente.nombre }}<br />
+        {{ remitente.direccion }}<br />
+        {{ remitente.cp }} {{ remitente.localidad }} ({{ remitente.provincia }})
+      </p>
+    </header>
+
+    <table>
+      <thead>
+        <tr><th>Código caja</th><th>Pedido</th><th>Destinatario</th><th>Destino</th><th class="num">Peso (kg)</th></tr>
+      </thead>
+      <tbody>
+        @for (f of filas(); track f.caja.codigo) {
+          <tr>
+            <td class="mono">{{ f.caja.codigo }}</td>
+            <td>{{ f.pedido.codigo }} <span class="de">({{ f.caja.n }}/{{ f.de }})</span></td>
+            <td>{{ f.pedido.destinatario.nombre }}</td>
+            <td>{{ f.pedido.destinatario.cp }} {{ f.pedido.destinatario.localidad }} ({{ f.pedido.destinatario.provincia }})</td>
+            <td class="num">{{ kg(f.caja.pesoKg) }}</td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4">Total: {{ e.totales.pedidos }} pedidos · {{ e.totales.cajas }} cajas</td>
+          <td class="num">{{ kg(e.totales.kg) }}</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <section class="firmas">
+      <div class="firma">
+        <p class="titulo">Entrega (remitente)</p>
+        <p>Nombre: <span class="linea"></span></p>
+        <p>Firma:</p>
+        <div class="hueco"></div>
+      </div>
+      <div class="firma">
+        <p class="titulo">Recoge (transportista)</p>
+        <p>Nombre: <span class="linea"></span></p>
+        <p>DNI / matrícula: <span class="linea"></span></p>
+        <p>Firma:</p>
+        <div class="hueco"></div>
+      </div>
+    </section>
+    <p class="recogida">Fecha y hora de recogida: ____ / ____ / ________ &nbsp; a las ____ : ____</p>
+    <p class="conforme">El transportista declara recibir el número de cajas y el peso total indicados arriba.</p>
+  </article>
+}
