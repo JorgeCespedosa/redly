@@ -1,6 +1,6 @@
 const express = require('express');
 const mongoose = require('mongoose');
-const { Pedido, AGENCIAS, ESTADOS, TIPOS_INCIDENCIA } = require('../models/pedido');
+const { Pedido, ESTADOS, TIPOS_INCIDENCIA } = require('../models/pedido');
 const Cliente = require('../models/cliente');
 const { siguienteNumero } = require('../models/contador');
 const { diaDe, normalizar, escaparRegex, esDia, ErrorUsuario } = require('../util');
@@ -41,9 +41,6 @@ function leerDatosPedido(body) {
     throw new ErrorUsuario('El email no parece correcto');
   }
 
-  const agencia = texto(body?.agencia, 10).toUpperCase();
-  if (!AGENCIAS.includes(agencia)) throw new ErrorUsuario('Elige la agencia');
-
   const pesos = Array.isArray(body?.pesos) ? body.pesos.map(leerPeso) : [];
   if (pesos.length < 1 || pesos.length > 50) throw new ErrorUsuario('El número de cajas debe estar entre 1 y 50');
   pesos.forEach((p, i) => {
@@ -52,7 +49,6 @@ function leerDatosPedido(body) {
 
   return {
     destinatario,
-    agencia,
     pesos,
     contenido: texto(body?.contenido, 2000),
     observaciones: texto(body?.observaciones, 2000),
@@ -89,10 +85,10 @@ const apunte = (req, estado, nota) => ({
   estado, fecha: new Date(), usuarioId: req.usuario.id, usuarioNombre: req.usuario.nombre, nota,
 });
 
-// Lista con filtros: desde, hasta (AAAA-MM-DD), agencia, estado (uno, varios separados por comas
+// Lista con filtros: desde, hasta (AAAA-MM-DD), estado (uno, varios separados por comas
 // o "abiertos"), q (nombre, localidad o número) e ids (para imprimir etiquetas de varios).
 router.get('/', async (req, res) => {
-  const { desde, hasta, agencia, estado, q, ids } = req.query;
+  const { desde, hasta, estado, q, ids } = req.query;
   const filtro = { empresaId: req.usuario.empresaId };
   if (ids) {
     filtro._id = { $in: String(ids).split(',').filter(idValido).slice(0, 300) };
@@ -102,7 +98,6 @@ router.get('/', async (req, res) => {
       if (esDia(desde)) filtro.dia.$gte = desde;
       if (esDia(hasta)) filtro.dia.$lte = hasta;
     }
-    if (AGENCIAS.includes(agencia)) filtro.agencia = agencia;
     if (estado === 'abiertos') filtro.estado = { $in: ABIERTOS };
     else if (estado) {
       const lista = String(estado).split(',').filter((e) => ESTADOS.includes(e));
@@ -136,7 +131,6 @@ router.post('/', async (req, res) => {
     dia: diaDe(),
     clienteId,
     destinatario: datos.destinatario,
-    agencia: datos.agencia,
     cajas: cajasDe(numero, datos.pesos),
     contenido: datos.contenido,
     observaciones: datos.observaciones,
@@ -157,7 +151,6 @@ router.put('/:id', async (req, res) => {
   }
   const datos = leerDatosPedido(req.body);
   pedido.destinatario = datos.destinatario;
-  pedido.agencia = datos.agencia;
   pedido.cajas = cajasDe(pedido.numero, datos.pesos);
   pedido.contenido = datos.contenido;
   pedido.observaciones = datos.observaciones;

@@ -14,7 +14,7 @@ export const routes: Routes = [
       { path: 'pedidos/:id/editar', loadComponent: () => import('./pages/pedido-form/pedido-form').then((m) => m.PedidoForm) },
       { path: 'etiquetas', loadComponent: () => import('./pages/etiquetas/etiquetas').then((m) => m.Etiquetas) },
       { path: 'entregas', loadComponent: () => import('./pages/entregas/entregas').then((m) => m.Entregas) },
-      { path: 'entregas/nueva/:agencia', loadComponent: () => import('./pages/entrega-nueva/entrega-nueva').then((m) => m.EntregaNueva) },
+      { path: 'entregas/nueva', loadComponent: () => import('./pages/entrega-nueva/entrega-nueva').then((m) => m.EntregaNueva) },
       { path: 'entregas/:id', loadComponent: () => import('./pages/hoja-entrega/hoja-entrega').then((m) => m.HojaEntrega) },
     ],
   },

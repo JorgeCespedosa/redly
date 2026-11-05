@@ -19,8 +19,8 @@
   @for (e of etiquetas(); track e.caja.codigo) {
     <article class="etiqueta">
       <header class="cabecera">
-        <span class="agencia">{{ textoAgencia(e.pedido.agencia) }}</span>
         <span class="pedido">{{ e.pedido.codigo }}</span>
+        <span class="fecha">{{ fechaCorta(e.pedido.dia) }}</span>
       </header>
 
       <p class="remitente">
@@ -43,7 +43,6 @@
 
       <footer class="pie">
         <svg class="barras" [codigoBarras]="e.caja.codigo"></svg>
-        <p class="fecha">{{ fechaCorta(e.pedido.dia) }}</p>
       </footer>
     </article>
   }

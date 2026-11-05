@@ -2,7 +2,7 @@
   <div class="tarjeta">
     <div class="ok">Pedido guardado</div>
     <p class="numero">{{ p.codigo }}</p>
-    <p>{{ p.destinatario.nombre }} · {{ p.destinatario.localidad }} · {{ p.agencia }} · {{ p.cajas.length }} caja(s)</p>
+    <p>{{ p.destinatario.nombre }} · {{ p.destinatario.localidad }} ·{{ p.cajas.length }} caja(s)</p>
     <div class="acciones">
       <button type="button" class="verde" (click)="otroPedido()">+ Otro pedido</button>
       <a class="boton secundario" routerLink="/etiquetas" [queryParams]="{ ids: p._id }">Imprimir etiquetas</a>
@@ -69,17 +69,6 @@
           <input id="provincia" formControlName="provincia" autocomplete="off" />
         </div>
       </div>
-    </section>
-
-    <section class="tarjeta">
-      <h2>Agencia</h2>
-      <div class="agencias">
-        @for (a of agencias; track a.valor) {
-          <button type="button" class="opcion" [class.elegida]="form.controls.agencia.value === a.valor"
-                  [disabled]="bloqueado()" (click)="elegirAgencia(a.valor)">{{ a.texto }}</button>
-        }
-      </div>
-      @if (form.controls.agencia.invalid && form.controls.agencia.touched) { <p class="ayuda rojo">Elige la agencia</p> }
     </section>
 
     <section class="tarjeta">

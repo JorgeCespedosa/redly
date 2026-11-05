@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
-import { Entrega, REMITENTE, textoAgencia } from '../../core/modelos';
+import { Entrega, REMITENTE } from '../../core/modelos';
 import { fechaCorta, fechaHora, kg } from '../../shared/formato';
 import { reducirFoto } from '../../shared/reducir-foto';
 
@@ -18,7 +18,6 @@ export class HojaEntrega implements OnInit, OnDestroy {
   private api = inject(ApiService);
 
   remitente = REMITENTE;
-  textoAgencia = textoAgencia;
   fechaCorta = fechaCorta;
   fechaHora = fechaHora;
   kg = kg;

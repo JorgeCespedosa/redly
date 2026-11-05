@@ -1,6 +1,5 @@
 const { Schema, model } = require('mongoose');
 
-const AGENCIAS = ['SEUR', 'TEISA'];
 const ESTADOS = ['pendiente', 'preparado', 'entregado_agencia', 'entregado_cliente', 'incidencia'];
 const TIPOS_INCIDENCIA = ['no_llegado', 'caja_abierta', 'peso_distinto', 'otro'];
 
@@ -37,7 +36,6 @@ const pedidoSchema = new Schema({
   dia: { type: String, required: true },    // "2026-12-18": día de alta en hora de Madrid
   clienteId: { type: Schema.Types.ObjectId, ref: 'Cliente' },
   destinatario: { type: destinatarioSchema, required: true },
-  agencia: { type: String, enum: AGENCIAS, required: true },
   cajas: {
     type: [cajaSchema],
     validate: [(v) => v.length >= 1 && v.length <= 50, 'Entre 1 y 50 cajas'],
@@ -59,7 +57,7 @@ const pedidoSchema = new Schema({
 
 pedidoSchema.index({ empresaId: 1, numero: 1 }, { unique: true });
 pedidoSchema.index({ empresaId: 1, dia: -1 });
-pedidoSchema.index({ empresaId: 1, estado: 1, agencia: 1 });
+pedidoSchema.index({ empresaId: 1, estado: 1 });
 
 pedidoSchema.virtual('totalKg').get(function () {
   return Math.round((this.cajas || []).reduce((s, c) => s + c.pesoKg, 0) * 100) / 100;
@@ -67,4 +65,4 @@ pedidoSchema.virtual('totalKg').get(function () {
 pedidoSchema.set('toJSON', { virtuals: true });
 
 const Pedido = model('Pedido', pedidoSchema, 'pedidos');
-module.exports = { Pedido, AGENCIAS, ESTADOS, TIPOS_INCIDENCIA };
+module.exports = { Pedido, ESTADOS, TIPOS_INCIDENCIA };

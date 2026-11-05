@@ -20,8 +20,8 @@
 .etiqueta p { margin: 0; }
 
 .cabecera { display: flex; justify-content: space-between; align-items: center; border-bottom: 0.8mm solid #000; padding-bottom: 1.5mm; }
-.agencia { font-size: 9mm; font-weight: 900; letter-spacing: 0.5mm; }
-.pedido { font-size: 6mm; font-weight: 700; }
+.pedido { font-size: 9mm; font-weight: 900; letter-spacing: 0.3mm; }
+.fecha { font-size: 4.5mm; font-weight: 700; }
 
 .remitente { font-size: 2.6mm; line-height: 1.25; margin: 1.5mm 0 2mm !important; }
 
@@ -39,8 +39,7 @@
 .grande { font-size: 8mm; font-weight: 900; line-height: 1.1; }
 
 .pie { display: flex; flex-direction: column; align-items: center; }
-.barras { width: 82mm; height: 24mm; }
-.fecha { font-size: 3.2mm; align-self: flex-end; }
+.barras { width: 82mm; height: 26mm; }
 
 @media print {
   .hojas { display: block; margin: 0; }

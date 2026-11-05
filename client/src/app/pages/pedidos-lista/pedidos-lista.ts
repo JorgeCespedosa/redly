@@ -3,14 +3,15 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, FiltroPedidos } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
-import { AGENCIAS, ESTADOS, Estado, Pedido, textoAgencia, textoEstado } from '../../core/modelos';
+import { ESTADOS, Estado, Pedido, textoEstado } from '../../core/modelos';
 import { fechaCorta, fechaHora, hoy, kg } from '../../shared/formato';
 
 const CLAVE_FILTRO = 'pedidos.filtro';
 
 function filtroGuardado(): FiltroPedidos {
   try {
-    return { estado: 'abiertos', ...JSON.parse(sessionStorage.getItem(CLAVE_FILTRO) || '{}') };
+    const { desde, hasta, estado = 'abiertos', q } = JSON.parse(sessionStorage.getItem(CLAVE_FILTRO) || '{}');
+    return { desde, hasta, estado, q };
   } catch {
     return { estado: 'abiertos' };
   }
@@ -26,10 +27,8 @@ export class PedidosLista implements OnInit {
   private api = inject(ApiService);
   private router = inject(Router);
 
-  agencias = AGENCIAS;
   estados = ESTADOS;
   textoEstado = textoEstado;
-  textoAgencia = textoAgencia;
   fechaCorta = fechaCorta;
   fechaHora = fechaHora;
   kg = kg;

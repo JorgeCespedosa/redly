@@ -1,7 +1,7 @@
 # Pedidos
 
 Herramienta interna para apuntar pedidos una sola vez y sacar de ahí las etiquetas,
-la hoja de entrega a la agencia y (próximamente) el email a Teisa y el aviso al cliente.
+la hoja de entrega al transportista y (próximamente) el aviso al cliente.
 
 - `server/`: Node + Express + MongoDB (Mongoose). Sirve la API en `/api` y la web compilada.
 - `client/`: Angular (componentes standalone).

@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
-import { AGENCIAS, Entrega, textoAgencia } from '../../core/modelos';
+import { Entrega } from '../../core/modelos';
 import { fechaHora, kg } from '../../shared/formato';
 
 @Component({
@@ -13,9 +13,7 @@ import { fechaHora, kg } from '../../shared/formato';
     <div class="tarjeta">
       <p>Prepara la hoja cuando venga el transportista. Los pedidos que incluyas pasarán a «Entregado a agencia».</p>
       <div class="acciones">
-        @for (a of agencias; track a.valor) {
-          <a class="boton verde" [routerLink]="['/entregas/nueva', a.valor]">Hoja de {{ a.texto }}</a>
-        }
+        <a class="boton verde" routerLink="/entregas/nueva">Nueva hoja de entrega</a>
       </div>
     </div>
 
@@ -24,7 +22,7 @@ import { fechaHora, kg } from '../../shared/formato';
     @if (error()) { <div class="error">{{ error() }}</div> }
     @for (e of entregas(); track e._id) {
       <a class="tarjeta hoja" [routerLink]="['/entregas', e._id]">
-        <strong>{{ textoAgencia(e.agencia) }} · {{ fechaHora(e.generadaEn) }}</strong>
+        <strong>{{ fechaHora(e.generadaEn) }}</strong>
         <span>{{ e.totales.pedidos }} pedidos · {{ e.totales.cajas }} cajas · {{ kg(e.totales.kg) }} kg</span>
         <span [class.falta]="!e.tieneFoto">{{ e.tieneFoto ? 'Con foto' : 'Sin foto de la recogida' }}</span>
       </a>
@@ -39,8 +37,6 @@ import { fechaHora, kg } from '../../shared/formato';
 })
 export class Entregas implements OnInit {
   private api = inject(ApiService);
-  agencias = AGENCIAS;
-  textoAgencia = textoAgencia;
   fechaHora = fechaHora;
   kg = kg;
   entregas = signal<Entrega[]>([]);

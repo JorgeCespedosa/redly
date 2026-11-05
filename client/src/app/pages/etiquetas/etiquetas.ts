@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
-import { Caja, Pedido, REMITENTE, textoAgencia } from '../../core/modelos';
+import { Caja, Pedido, REMITENTE } from '../../core/modelos';
 import { CodigoBarras } from '../../shared/codigo-barras';
 import { fechaCorta, kg } from '../../shared/formato';
 
@@ -28,7 +28,6 @@ export class Etiquetas implements OnInit {
   remitente = REMITENTE;
   kg = kg;
   fechaCorta = fechaCorta;
-  textoAgencia = textoAgencia;
 
   etiquetas = signal<Etiqueta[]>([]);
   cargando = signal(true);

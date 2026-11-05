@@ -1,10 +1,8 @@
 const { Schema, model } = require('mongoose');
-const { AGENCIAS } = require('./pedido');
 
 // Cada hoja de entrega generada. Se guarda para poder reimprimirla y para reclamar.
 const entregaSchema = new Schema({
   empresaId: { type: String, required: true },
-  agencia: { type: String, enum: AGENCIAS, required: true },
   dia: { type: String, required: true },
   generadaEn: { type: Date, default: Date.now },
   generadaPor: { type: Schema.Types.ObjectId, ref: 'Usuario' },

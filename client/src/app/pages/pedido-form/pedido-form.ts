@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { ApiService, DatosPedido } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
-import { AGENCIAS, Agencia, Cliente, Pedido, textoEstado } from '../../core/modelos';
+import { Cliente, Pedido, textoEstado } from '../../core/modelos';
 import { kg, leerPeso, provinciaDeCp } from '../../shared/formato';
 
 const PESO = /^\d{1,3}([.,]\d{1,2})?$/;
@@ -25,7 +25,6 @@ export class PedidoForm implements OnInit {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
-  agencias = AGENCIAS;
   kg = kg;
   textoEstado = textoEstado;
 
@@ -39,7 +38,6 @@ export class PedidoForm implements OnInit {
       localidad: ['', Validators.required],
       provincia: ['', Validators.required],
     }),
-    agencia: ['' as Agencia | '', Validators.required],
     numCajas: [1, [Validators.required, Validators.min(1), Validators.max(50)]],
     pesos: this.fb.nonNullable.array([this.controlPeso()]),
     contenido: [''],
@@ -95,7 +93,6 @@ export class PedidoForm implements OnInit {
       this.clienteId.set(p.clienteId ?? null);
       this.form.patchValue({
         destinatario: { ...p.destinatario, email: p.destinatario.email ?? '' },
-        agencia: p.agencia,
         numCajas: p.cajas.length,
         contenido: p.contenido,
         observaciones: p.observaciones,
@@ -125,10 +122,6 @@ export class PedidoForm implements OnInit {
 
   cerrarSugerencias() {
     setTimeout(() => this.sugerencias.set([]), 200);
-  }
-
-  elegirAgencia(a: Agencia) {
-    if (!this.bloqueado()) this.form.controls.agencia.setValue(a);
   }
 
   cambiarCajas(delta: number) {
@@ -165,7 +158,6 @@ export class PedidoForm implements OnInit {
     const datos: DatosPedido = {
       clienteId: this.clienteId(),
       destinatario: v.destinatario,
-      agencia: v.agencia as Agencia,
       pesos: v.pesos,
       contenido: v.contenido,
       observaciones: v.observaciones,

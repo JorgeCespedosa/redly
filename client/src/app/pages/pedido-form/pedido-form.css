@@ -19,10 +19,6 @@
 .sugerencias button:hover, .sugerencias button:focus { background: #eef4fb; }
 .sugerencias span { color: var(--suave); font-size: 0.9rem; }
 
-.agencias { display: flex; gap: 12px; }
-.opcion { flex: 1; min-height: 64px; font-size: 1.3rem; background: #fff; color: var(--texto); border: 3px solid var(--borde); }
-.opcion.elegida { background: var(--azul); color: #fff; border-color: var(--azul); }
-
 .contador { display: flex; gap: 10px; align-items: center; max-width: 280px; }
 .contador button { width: 60px; font-size: 1.6rem; padding: 0; }
 .contador input { text-align: center; font-size: 1.4rem; font-weight: 700; }

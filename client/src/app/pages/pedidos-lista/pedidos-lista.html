@@ -11,23 +11,12 @@
       <input id="hasta" type="date" name="hasta" [(ngModel)]="filtro.hasta" (change)="buscar()" />
     </div>
   </div>
-  <div class="fila">
-    <div>
-      <label for="agencia">Agencia</label>
-      <select id="agencia" name="agencia" [(ngModel)]="filtro.agencia" (change)="buscar()">
-        <option [ngValue]="undefined">Todas</option>
-        @for (a of agencias; track a.valor) { <option [ngValue]="a.valor">{{ a.texto }}</option> }
-      </select>
-    </div>
-    <div>
-      <label for="estado">Estado</label>
-      <select id="estado" name="estado" [(ngModel)]="filtro.estado" (change)="buscar()">
-        <option value="abiertos">Sin enviar (pendiente o preparado)</option>
-        <option [ngValue]="undefined">Todos</option>
-        @for (e of estados; track e.valor) { <option [ngValue]="e.valor">{{ e.texto }}</option> }
-      </select>
-    </div>
-  </div>
+  <label for="estado">Estado</label>
+  <select id="estado" name="estado" [(ngModel)]="filtro.estado" (change)="buscar()">
+    <option value="abiertos">Sin enviar (pendiente o preparado)</option>
+    <option [ngValue]="undefined">Todos</option>
+    @for (e of estados; track e.valor) { <option [ngValue]="e.valor">{{ e.texto }}</option> }
+  </select>
   <label for="q">Buscar</label>
   <input id="q" name="q" type="search" [(ngModel)]="filtro.q" placeholder="Nombre, localidad o número de pedido" />
   <div class="acciones">
@@ -50,7 +39,6 @@
   <article class="tarjeta pedido" [attr.data-estado]="p.estado">
     <div class="arriba">
       <span class="codigo">{{ p.codigo }}</span>
-      <span class="agencia">{{ textoAgencia(p.agencia) }}</span>
       <span class="fecha">{{ fechaCorta(p.dia) }}</span>
     </div>
     <p class="nombre">{{ p.destinatario.nombre }}</p>

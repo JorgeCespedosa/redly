@@ -1,8 +1,8 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
-import { Agencia, Pedido, textoAgencia, textoEstado } from '../../core/modelos';
+import { Pedido, textoEstado } from '../../core/modelos';
 import { fechaCorta, kg } from '../../shared/formato';
 
 /** Elegir qué pedidos se entregan hoy a la agencia y generar la hoja. */
@@ -10,12 +10,12 @@ import { fechaCorta, kg } from '../../shared/formato';
   selector: 'app-entrega-nueva',
   imports: [RouterLink],
   template: `
-    <h1>Hoja de entrega · {{ textoAgencia(agencia()) }}</h1>
+    <h1>Nueva hoja de entrega</h1>
     @if (cargando()) { <p class="cargando">Cargando…</p> }
     @if (error()) { <div class="error">{{ error() }}</div> }
 
     @if (!cargando() && !pedidos().length) {
-      <p class="cargando">No hay pedidos sin enviar de {{ textoAgencia(agencia()) }}.</p>
+      <p class="cargando">No hay pedidos sin enviar.</p>
       <a class="boton secundario" routerLink="/entregas">Volver</a>
     }
 
@@ -51,11 +51,9 @@ import { fechaCorta, kg } from '../../shared/formato';
   `,
 })
 export class EntregaNueva implements OnInit {
-  agencia = input.required<Agencia>();
   private api = inject(ApiService);
   private router = inject(Router);
 
-  textoAgencia = textoAgencia;
   textoEstado = textoEstado;
   fechaCorta = fechaCorta;
   kg = kg;
@@ -72,7 +70,7 @@ export class EntregaNueva implements OnInit {
 
   async ngOnInit() {
     try {
-      const lista = await this.api.candidatos(this.agencia());
+      const lista = await this.api.candidatos();
       this.pedidos.set(lista);
       this.marcados.set(new Set(lista.filter((p) => p.estado === 'preparado').map((p) => p._id)));
     } catch (e) {
@@ -97,7 +95,7 @@ export class EntregaNueva implements OnInit {
     this.generando.set(true);
     this.error.set('');
     try {
-      const entrega = await this.api.crearEntrega(this.agencia(), this.elegidos().map((p) => p._id));
+      const entrega = await this.api.crearEntrega(this.elegidos().map((p) => p._id));
       this.router.navigate(['/entregas', entrega._id], { replaceUrl: true });
     } catch (e) {
       this.error.set(mensajeError(e));

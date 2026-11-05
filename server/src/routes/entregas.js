@@ -1,13 +1,13 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Entrega = require('../models/entrega');
-const { Pedido, AGENCIAS } = require('../models/pedido');
+const { Pedido } = require('../models/pedido');
 const { apunte } = require('./pedidos');
 const { diaDe, esDia, ErrorUsuario } = require('../util');
 
 const router = express.Router();
 const ABIERTOS = ['pendiente', 'preparado'];
-const CAMPOS_PEDIDO = 'codigo numero destinatario agencia cajas estado entregadoAgenciaEn seguimiento';
+const CAMPOS_PEDIDO = 'codigo numero destinatario cajas estado entregadoAgenciaEn seguimiento';
 
 async function buscarEntrega(req, conFoto = false) {
   if (!mongoose.isValidObjectId(req.params.id)) throw new ErrorUsuario('Hoja no encontrada', 404);
@@ -18,11 +18,9 @@ async function buscarEntrega(req, conFoto = false) {
   return e;
 }
 
-// Pedidos de una agencia que aún no se han entregado (para elegir cuáles van en la hoja).
+// Pedidos que aún no se han entregado (para elegir cuáles van en la hoja).
 router.get('/candidatos', async (req, res) => {
-  const agencia = req.query.agencia;
-  if (!AGENCIAS.includes(agencia)) throw new ErrorUsuario('Elige la agencia');
-  const pedidos = await Pedido.find({ empresaId: req.usuario.empresaId, agencia, estado: { $in: ABIERTOS } })
+  const pedidos = await Pedido.find({ empresaId: req.usuario.empresaId, estado: { $in: ABIERTOS } })
     .select(CAMPOS_PEDIDO).sort({ numero: 1 });
   res.json(pedidos);
 });
@@ -38,12 +36,10 @@ router.get('/', async (req, res) => {
 // Genera la hoja y marca esos pedidos como "entregado a agencia" con la hora.
 router.post('/', async (req, res) => {
   const empresaId = req.usuario.empresaId;
-  const agencia = req.body?.agencia;
-  if (!AGENCIAS.includes(agencia)) throw new ErrorUsuario('Elige la agencia');
   const ids = (Array.isArray(req.body?.pedidoIds) ? req.body.pedidoIds : []).filter(mongoose.isValidObjectId);
   if (!ids.length) throw new ErrorUsuario('Marca al menos un pedido');
 
-  const pedidos = await Pedido.find({ _id: { $in: ids }, empresaId, agencia, estado: { $in: ABIERTOS } });
+  const pedidos = await Pedido.find({ _id: { $in: ids }, empresaId, estado: { $in: ABIERTOS } });
   if (pedidos.length !== ids.length) {
     throw new ErrorUsuario('Algún pedido ya se ha entregado o ha cambiado. Recarga la página y vuelve a probar.', 409);
   }
@@ -52,7 +48,7 @@ router.post('/', async (req, res) => {
   const cajas = pedidos.reduce((s, p) => s + p.cajas.length, 0);
   const kg = Math.round(pedidos.reduce((s, p) => s + p.totalKg, 0) * 100) / 100;
   const entrega = await Entrega.create({
-    empresaId, agencia, dia: diaDe(ahora), generadaEn: ahora,
+    empresaId, dia: diaDe(ahora), generadaEn: ahora,
     generadaPor: req.usuario.id, generadaPorNombre: req.usuario.nombre,
     pedidoIds: pedidos.map((p) => p._id),
     totales: { pedidos: pedidos.length, cajas, kg },
@@ -63,7 +59,7 @@ router.post('/', async (req, res) => {
     { _id: { $in: entrega.pedidoIds }, estado: { $in: ABIERTOS } },
     {
       $set: { estado: 'entregado_agencia', entregadoAgenciaEn: ahora, entregaId: entrega._id },
-      $push: { historial: { ...apunte(req, 'entregado_agencia', `Hoja de entrega ${agencia}`), fecha: ahora } },
+      $push: { historial: { ...apunte(req, 'entregado_agencia', 'Hoja de entrega'), fecha: ahora } },
     },
   );
   res.status(201).json(entrega);

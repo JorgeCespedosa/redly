@@ -1,10 +1,4 @@
-export type Agencia = 'SEUR' | 'TEISA';
 export type Estado = 'pendiente' | 'preparado' | 'entregado_agencia' | 'entregado_cliente' | 'incidencia';
-
-export const AGENCIAS: { valor: Agencia; texto: string }[] = [
-  { valor: 'SEUR', texto: 'SEUR' },
-  { valor: 'TEISA', texto: 'Teisa' },
-];
 
 export const ESTADOS: { valor: Estado; texto: string }[] = [
   { valor: 'pendiente', texto: 'Pendiente' },
@@ -15,7 +9,6 @@ export const ESTADOS: { valor: Estado; texto: string }[] = [
 ];
 
 export const textoEstado = (e: Estado) => ESTADOS.find((x) => x.valor === e)?.texto ?? e;
-export const textoAgencia = (a: Agencia) => AGENCIAS.find((x) => x.valor === a)?.texto ?? a;
 
 export interface Destinatario {
   nombre: string;
@@ -44,7 +37,6 @@ export interface Pedido {
   dia: string;
   clienteId?: string;
   destinatario: Destinatario;
-  agencia: Agencia;
   cajas: Caja[];
   totalKg: number;
   contenido: string;
@@ -58,7 +50,6 @@ export interface Pedido {
 
 export interface Entrega {
   _id: string;
-  agencia: Agencia;
   dia: string;
   generadaEn: string;
   generadaPorNombre?: string;
