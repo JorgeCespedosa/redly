@@ -35,7 +35,9 @@ jobs:
           BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
         run: |
           FECHA=$(date -u +%Y-%m-%d)
-          mongodump --uri="$MONGO_URI" --db=redly --archive=redly.archive --gzip
+          # La cadena puede llevar otra base al final (p. ej. /madbee): se quita para volcar solo "redly".
+          URI_SIN_BASE=$(printf '%s' "$MONGO_URI" | sed -E 's#^(mongodb(\+srv)?://[^/?]+)/[^?]*#\1/#')
+          mongodump --uri="$URI_SIN_BASE" --db=redly --archive=redly.archive --gzip
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSWORD" \
               --symmetric --cipher-algo AES256 -o "redly-$FECHA.archive.gpg" redly.archive
           rm redly.archive
