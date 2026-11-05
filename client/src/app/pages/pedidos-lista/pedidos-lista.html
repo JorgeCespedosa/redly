@@ -28,7 +28,11 @@
     <button type="submit">Buscar</button>
     <button type="button" class="secundario" (click)="soloHoy()">Hoy</button>
     <button type="button" class="secundario" (click)="limpiar()">Quitar filtros</button>
+    <button type="button" class="secundario" [disabled]="exportando()" (click)="exportar()">
+      {{ exportando() ? 'Preparando…' : 'Exportar a Excel (CSV)' }}
+    </button>
   </div>
+  <p class="ayuda">Exportar descarga todos los pedidos entre las fechas «Desde» y «Hasta», sea cual sea su estado. Sin fechas, descarga todos.</p>
 </form>
 
 @if (error()) { <div class="error">{{ error() }}</div> }

@@ -117,6 +117,56 @@ router.get('/', async (req, res) => {
   res.json(pedidos);
 });
 
+// Exportar a CSV por rango de fechas (día del pedido). Pensado para abrirlo con Excel en español:
+// separador «;», coma decimal y BOM para que reconozca las tildes.
+const TEXTO_ESTADO = {
+  pendiente: 'Pendiente', preparado: 'Preparado', entregado_agencia: 'Entregado a agencia',
+  entregado_cliente: 'Entregado al cliente', incidencia: 'Incidencia',
+};
+const TEXTO_INCIDENCIA = {
+  no_llegado: 'No ha llegado', caja_abierta: 'Caja abierta o dañada', peso_distinto: 'Peso distinto', otro: 'Otro',
+};
+const decimal = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
+const fechaHoraMadrid = (d) => (d
+  ? new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', dateStyle: 'short', timeStyle: 'short' }).format(d)
+  : '');
+function celda(valor) {
+  let s = String(valor ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // que Excel no lo interprete como fórmula
+  return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+router.get('/exportar', async (req, res) => {
+  const { desde, hasta } = req.query;
+  const filtro = { empresaId: req.usuario.empresaId };
+  if (esDia(desde) || esDia(hasta)) {
+    filtro.dia = {};
+    if (esDia(desde)) filtro.dia.$gte = desde;
+    if (esDia(hasta)) filtro.dia.$lte = hasta;
+  }
+  const pedidos = await Pedido.find(filtro).select('-historial').sort({ numero: 1 });
+
+  const cabecera = ['Pedido', 'Fecha', 'Estado', 'Cliente', 'Teléfono', 'Email', 'Dirección', 'CP', 'Localidad',
+    'Provincia', 'Cajas', 'Kg total', 'Peso por caja (kg)', 'Contenido', 'Observaciones',
+    'Entregado al transportista', 'Incidencia', 'Nota de la incidencia'];
+  const filas = pedidos.map((p) => [
+    p.codigo, p.dia.split('-').reverse().join('/'), TEXTO_ESTADO[p.estado],
+    // "+34 600…" -> "0034 600…": mismo número, y Excel no lo toma por una fórmula.
+    p.destinatario.nombre, p.destinatario.telefono.replace(/^\+/, '00'), p.destinatario.email, p.destinatario.direccion,
+    p.destinatario.cp, p.destinatario.localidad, p.destinatario.provincia,
+    p.cajas.length, decimal(p.totalKg), p.cajas.map((c) => decimal(c.pesoKg)).join(' / '),
+    p.contenido, p.observaciones, fechaHoraMadrid(p.entregadoAgenciaEn),
+    p.incidencia?.tipo ? TEXTO_INCIDENCIA[p.incidencia.tipo] : '', p.incidencia?.nota,
+  ]);
+  const csv = '﻿' + [cabecera, ...filas].map((f) => f.map(celda).join(';')).join('\r\n') + '\r\n';
+
+  const nombre = `pedidos_${esDia(desde) ? desde : 'inicio'}_${esDia(hasta) ? hasta : diaDe()}.csv`;
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="${nombre}"`);
+  res.set('Cache-Control', 'no-store');
+  res.send(csv);
+});
+
 router.get('/:id', async (req, res) => {
   res.json(await buscarPedido(req));
 });

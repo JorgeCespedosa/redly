@@ -42,6 +42,11 @@ export class ApiService {
   pedidos(filtro: FiltroPedidos) {
     return firstValueFrom(this.http.get<Pedido[]>('/api/pedidos', { params: params(filtro) }));
   }
+  exportarCsv(desde?: string, hasta?: string) {
+    return firstValueFrom(this.http.get('/api/pedidos/exportar', {
+      params: params({ desde, hasta }), responseType: 'blob', observe: 'response',
+    }));
+  }
   pedidosPorIds(ids: string[]) {
     return firstValueFrom(this.http.get<Pedido[]>('/api/pedidos', { params: params({ ids: ids.join(',') }) }));
   }

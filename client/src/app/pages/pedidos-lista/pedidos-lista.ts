@@ -41,6 +41,7 @@ export class PedidosLista implements OnInit {
   error = signal('');
   cambiando = signal<string | null>(null); // id del pedido cuyo estado se está guardando
   lectura = signal<ResultadoLectura | null>(null);
+  exportando = signal(false);
 
   resumen = computed(() => {
     const l = this.pedidos();
@@ -107,6 +108,25 @@ export class PedidosLista implements OnInit {
       alert(mensajeError(e));
     } finally {
       this.cambiando.set(null);
+    }
+  }
+
+  // Descarga un CSV (se abre con Excel) con los pedidos entre las fechas del filtro.
+  async exportar() {
+    this.exportando.set(true);
+    try {
+      const r = await this.api.exportarCsv(this.filtro.desde, this.filtro.hasta);
+      const nombre = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '')?.[1] || 'pedidos.csv';
+      const url = URL.createObjectURL(r.body!);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nombre;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (e) {
+      alert(mensajeError(e));
+    } finally {
+      this.exportando.set(false);
     }
   }
 
