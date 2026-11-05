@@ -62,6 +62,22 @@ En el PC con Windows, una vez:
 
 La hoja de entrega se imprime en A4 en la impresora normal.
 
+## Escanear cajas
+
+Cada etiqueta lleva un código CODE128 (`P0001-1` = pedido 1, caja 1). Se puede leer:
+
+- Con la cámara del móvil: botón «Escanear con la cámara». Solo funciona con `https://`
+  (en Render sí; en pruebas desde el móvil por la red de casa, no).
+- Con un lector USB o Bluetooth: se pone el cursor en la casilla del código y se escanea.
+  El lector escribe el código y pulsa Intro él solo.
+
+Dónde se usa:
+
+- **Pedidos → Buscar una caja**: abre el pedido de esa caja.
+- **Hoja de entrega → Comprobar la carga**: se escanea cada caja al subirla al camión.
+  Marca las leídas, dice cuáles faltan y avisa (pitido grave) si una caja no es de esa hoja.
+  Las lecturas quedan guardadas con la hora para poder reclamar.
+
 ## Reglas que hay que respetar
 
 - El campo `contenido` de un pedido NUNCA aparece en la etiqueta.

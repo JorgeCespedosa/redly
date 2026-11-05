@@ -5,6 +5,7 @@ import { ApiService, FiltroPedidos } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
 import { ESTADOS, Estado, Pedido, textoEstado } from '../../core/modelos';
 import { fechaCorta, fechaHora, hoy, kg } from '../../shared/formato';
+import { Lector, ResultadoLectura, avisar } from '../../shared/lector';
 
 const CLAVE_FILTRO = 'pedidos.filtro';
 
@@ -19,7 +20,7 @@ function filtroGuardado(): FiltroPedidos {
 
 @Component({
   selector: 'app-pedidos-lista',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, Lector],
   templateUrl: './pedidos-lista.html',
   styleUrl: './pedidos-lista.css',
 })
@@ -38,6 +39,7 @@ export class PedidosLista implements OnInit {
   cargando = signal(false);
   error = signal('');
   cambiando = signal<string | null>(null); // id del pedido cuyo estado se está guardando
+  lectura = signal<ResultadoLectura | null>(null);
 
   resumen = computed(() => {
     const l = this.pedidos();
@@ -65,6 +67,18 @@ export class PedidosLista implements OnInit {
     } finally {
       this.cargando.set(false);
     }
+  }
+
+  // Al leer una caja se muestra su pedido, esté en el estado que esté.
+  async buscarCaja(codigo: string) {
+    this.filtro = { q: codigo };
+    await this.buscar();
+    const p = this.pedidos()[0];
+    const ok = this.pedidos().length === 1;
+    this.lectura.set(ok
+      ? { ok, texto: `${codigo}: pedido ${p.codigo} · ${p.destinatario.nombre} · ${textoEstado(p.estado)}` }
+      : { ok, texto: `${codigo}: no se encuentra ningún pedido` });
+    avisar(ok);
   }
 
   soloHoy() {

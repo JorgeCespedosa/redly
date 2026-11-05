@@ -24,6 +24,9 @@ import { fechaHora, kg } from '../../shared/formato';
       <a class="tarjeta hoja" [routerLink]="['/entregas', e._id]">
         <strong>{{ fechaHora(e.generadaEn) }}</strong>
         <span>{{ e.totales.pedidos }} pedidos · {{ e.totales.cajas }} cajas · {{ kg(e.totales.kg) }} kg</span>
+        <span [class.falta]="e.cajasEscaneadas.length < e.totales.cajas">
+          Carga comprobada: {{ e.cajasEscaneadas.length }} de {{ e.totales.cajas }} cajas
+        </span>
         <span [class.falta]="!e.tieneFoto">{{ e.tieneFoto ? 'Con foto' : 'Sin foto de la recogida' }}</span>
       </a>
     } @empty {

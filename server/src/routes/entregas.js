@@ -73,6 +73,36 @@ router.get('/:id', async (req, res) => {
   res.json({ ...entrega.toJSON(), pedidos });
 });
 
+// Comprobación de la carga: se escanea cada caja al subirla al camión.
+// Responde si la caja pertenece a esta hoja y cuántas van leídas.
+router.post('/:id/escaneos', async (req, res) => {
+  const codigo = String(req.body?.codigo || '').trim().toUpperCase();
+  if (!/^P\d{4,6}-\d{1,2}$/.test(codigo)) {
+    return res.json({ enHoja: false, codigo, mensaje: 'Ese código no es de una caja nuestra' });
+  }
+  const entrega = await buscarEntrega(req);
+  const enHoja = await Pedido.exists({
+    _id: { $in: entrega.pedidoIds }, empresaId: req.usuario.empresaId, 'cajas.codigo': codigo,
+  });
+  if (!enHoja) {
+    const otro = await Pedido.findOne({ empresaId: req.usuario.empresaId, 'cajas.codigo': codigo }).select('codigo estado');
+    return res.json({
+      enHoja: false,
+      codigo,
+      mensaje: otro
+        ? `Esta caja es del pedido ${otro.codigo} y NO está en esta hoja`
+        : 'Esta caja no existe',
+    });
+  }
+  // Solo se apunta la primera vez que se lee.
+  await Entrega.updateOne(
+    { _id: entrega._id, 'cajasEscaneadas.codigo': { $ne: codigo } },
+    { $push: { cajasEscaneadas: { codigo, fecha: new Date(), usuarioNombre: req.usuario.nombre } } },
+  );
+  const actualizada = await Entrega.findById(entrega._id).select('cajasEscaneadas');
+  res.json({ enHoja: true, codigo, cajasEscaneadas: actualizada.cajasEscaneadas });
+});
+
 // Foto de la recogida. El móvil la reduce antes de subirla (unos 200 KB).
 router.put('/:id/foto',
   express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '6mb' }),

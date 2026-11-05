@@ -11,6 +11,13 @@ export interface DatosPedido {
   observaciones: string;
 }
 
+export interface ResultadoEscaneo {
+  enHoja: boolean;
+  codigo: string;
+  mensaje?: string;
+  cajasEscaneadas?: Entrega['cajasEscaneadas'];
+}
+
 export interface FiltroPedidos {
   desde?: string;
   hasta?: string;
@@ -62,6 +69,9 @@ export class ApiService {
   }
   crearEntrega(pedidoIds: string[]) {
     return firstValueFrom(this.http.post<Entrega>('/api/entregas', { pedidoIds }));
+  }
+  escanear(id: string, codigo: string) {
+    return firstValueFrom(this.http.post<ResultadoEscaneo>(`/api/entregas/${id}/escaneos`, { codigo }));
   }
   subirFoto(id: string, foto: Blob) {
     return firstValueFrom(this.http.put(`/api/entregas/${id}/foto`, foto, {

@@ -14,6 +14,20 @@
     </div>
     @if (aviso()) { <p class="ayuda">{{ aviso() }}</p> }
     @if (fotoUrl()) { <img class="foto" [src]="fotoUrl()" alt="Foto de la recogida" /> }
+
+    <section class="tarjeta comprobar">
+      <h2>Comprobar la carga</h2>
+      <p class="ayuda">Escanea cada caja al subirla al camión. Si falta alguna o aparece una que no es de esta hoja, se avisa.</p>
+      <p class="progreso" [class.completo]="!faltan().length">
+        {{ filas().length - faltan().length }} de {{ filas().length }} cajas comprobadas
+      </p>
+      <app-lector [resultado]="lectura()" (leido)="escanear($event)" />
+      @if (faltan().length && faltan().length < filas().length) {
+        <p class="faltan"><strong>Faltan: </strong>
+          @for (f of faltan(); track f.caja.codigo) { <span>{{ f.caja.codigo }} ({{ f.pedido.destinatario.nombre }})</span> }
+        </p>
+      }
+    </section>
   </div>
 
   <article class="hoja">
@@ -32,11 +46,12 @@
 
     <table>
       <thead>
-        <tr><th>Código caja</th><th>Pedido</th><th>Destinatario</th><th>Destino</th><th class="num">Peso (kg)</th></tr>
+        <tr><th class="no-imprimir" aria-label="Comprobada"></th><th>Código caja</th><th>Pedido</th><th>Destinatario</th><th>Destino</th><th class="num">Peso (kg)</th></tr>
       </thead>
       <tbody>
         @for (f of filas(); track f.caja.codigo) {
-          <tr>
+          <tr [class.leida]="leidas().has(f.caja.codigo)">
+            <td class="no-imprimir marca">{{ leidas().has(f.caja.codigo) ? '✔' : '' }}</td>
             <td class="mono">{{ f.caja.codigo }}</td>
             <td>{{ f.pedido.codigo }} <span class="de">({{ f.caja.n }}/{{ f.de }})</span></td>
             <td>{{ f.pedido.destinatario.nombre }}</td>
@@ -47,6 +62,7 @@
       </tbody>
       <tfoot>
         <tr>
+          <td class="no-imprimir"></td>
           <td colspan="4">Total: {{ e.totales.pedidos }} pedidos · {{ e.totales.cajas }} cajas</td>
           <td class="num">{{ kg(e.totales.kg) }}</td>
         </tr>

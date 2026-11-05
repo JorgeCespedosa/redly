@@ -105,7 +105,9 @@ router.get('/', async (req, res) => {
     }
     if (q && String(q).trim()) {
       const limpio = String(q).trim();
-      const num = Number(limpio.replace(/\D/g, ''));
+      // "P-0001", "P0001", "P0001-1" (código de caja) o "1" -> pedido número 1
+      const codigo = limpio.match(/^p?-?(\d{1,6})(?:-\d+)?$/i);
+      const num = codigo ? Number(codigo[1]) : 0;
       const re = new RegExp(escaparRegex(limpio), 'i');
       filtro.$or = [{ 'destinatario.nombre': re }, { 'destinatario.localidad': re }];
       if (num) filtro.$or.push({ numero: num });

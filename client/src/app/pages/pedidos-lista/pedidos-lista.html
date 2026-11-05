@@ -1,5 +1,10 @@
 <h1>Pedidos</h1>
 
+<section class="tarjeta">
+  <h2 class="sin-margen">Buscar una caja</h2>
+  <app-lector [resultado]="lectura()" (leido)="buscarCaja($event)" />
+</section>
+
 <form class="tarjeta filtros" (ngSubmit)="buscar()">
   <div class="fila">
     <div>

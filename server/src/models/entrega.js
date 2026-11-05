@@ -15,6 +15,10 @@ const entregaSchema = new Schema({
     select: false,
   },
   tieneFoto: { type: Boolean, default: false },
+  // Cajas leídas con la cámara o el lector al cargar el camión (comprobación de la recogida).
+  cajasEscaneadas: [new Schema({
+    codigo: String, fecha: Date, usuarioNombre: String,
+  }, { _id: false })],
 }, { timestamps: true });
 
 entregaSchema.index({ empresaId: 1, dia: -1 });

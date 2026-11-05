@@ -55,6 +55,7 @@ export interface Entrega {
   generadaPorNombre?: string;
   totales: { pedidos: number; cajas: number; kg: number };
   tieneFoto: boolean;
+  cajasEscaneadas: { codigo: string; fecha: string; usuarioNombre?: string }[];
   pedidos?: Pedido[];
 }
 

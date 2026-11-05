@@ -5,11 +5,12 @@ import { mensajeError } from '../../core/interceptores';
 import { Entrega, REMITENTE } from '../../core/modelos';
 import { fechaCorta, fechaHora, kg } from '../../shared/formato';
 import { reducirFoto } from '../../shared/reducir-foto';
+import { Lector, ResultadoLectura, avisar } from '../../shared/lector';
 
 /** Hoja de entrega en A4 (para imprimir y firmar) y foto de la recogida. */
 @Component({
   selector: 'app-hoja-entrega',
-  imports: [RouterLink],
+  imports: [RouterLink, Lector],
   templateUrl: './hoja-entrega.html',
   styleUrl: './hoja-entrega.css',
 })
@@ -29,9 +30,41 @@ export class HojaEntrega implements OnInit, OnDestroy {
   error = signal('');
   aviso = signal('');
 
+  lectura = signal<ResultadoLectura | null>(null);
+
   // Una fila por caja.
   filas = computed(() => (this.entrega()?.pedidos ?? []).flatMap((p) =>
     p.cajas.map((c) => ({ caja: c, pedido: p, de: p.cajas.length }))));
+
+  // Comprobación de la carga: qué cajas se han leído y cuáles faltan.
+  leidas = computed(() => new Set((this.entrega()?.cajasEscaneadas ?? []).map((c) => c.codigo)));
+  faltan = computed(() => this.filas().filter((f) => !this.leidas().has(f.caja.codigo)));
+
+  async escanear(codigo: string) {
+    const yaEstaba = this.leidas().has(codigo);
+    try {
+      const r = await this.api.escanear(this.id(), codigo);
+      if (r.enHoja && r.cajasEscaneadas) {
+        const cajasEscaneadas = r.cajasEscaneadas;
+        this.entrega.update((e) => (e ? { ...e, cajasEscaneadas } : e));
+        const total = this.filas().length;
+        const quedan = this.faltan().length;
+        this.lectura.set({
+          ok: true,
+          texto: quedan === 0
+            ? `✔ ${codigo}. Todas las cajas comprobadas (${total} de ${total})`
+            : `✔ ${codigo}${yaEstaba ? ' (ya estaba leída)' : ''}. Van ${total - quedan} de ${total}`,
+        });
+        avisar(true);
+      } else {
+        this.lectura.set({ ok: false, texto: `✖ ${codigo}: ${r.mensaje}` });
+        avisar(false);
+      }
+    } catch (err) {
+      this.lectura.set({ ok: false, texto: mensajeError(err) });
+      avisar(false);
+    }
+  }
 
   async ngOnInit() {
     try {

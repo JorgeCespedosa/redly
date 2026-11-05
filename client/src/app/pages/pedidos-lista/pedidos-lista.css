@@ -1,4 +1,5 @@
 .filtros label { margin-top: 8px; }
+.sin-margen { margin-top: 0; }
 .resumen { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 14px; font-weight: 600; }
 
 .pedido { border-left: 8px solid var(--borde); }
