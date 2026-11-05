@@ -9,7 +9,8 @@ import { mensajeError } from '../../core/interceptores';
   imports: [FormsModule],
   template: `
     <div class="caja tarjeta">
-      <h1>Redly</h1>
+      <img class="logo" src="logo.svg" alt="Redly" width="138" height="48" />
+      <p class="lema">Pedidos, etiquetas y entregas</p>
       <form (ngSubmit)="entrar()">
         <label for="usuario">Usuario</label>
         <input id="usuario" name="usuario" [(ngModel)]="usuario" autocomplete="username" autocapitalize="none" required />
@@ -17,12 +18,16 @@ import { mensajeError } from '../../core/interceptores';
         <input id="password" name="password" type="password" [(ngModel)]="password" autocomplete="current-password" required />
         @if (error()) { <div class="error">{{ error() }}</div> }
         <div class="acciones">
-          <button class="ancho" type="submit" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
+          <button class="principal ancho" type="submit" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
         </div>
       </form>
     </div>
   `,
-  styles: `.caja { max-width: 420px; margin: 40px auto; }`,
+  styles: `
+    .caja { max-width: 420px; margin: 8vh auto 0; padding: 28px 24px; }
+    .logo { display: block; height: 44px; width: auto; }
+    .lema { color: var(--suave); margin: 6px 0 8px; }
+  `,
 })
 export class Login {
   private auth = inject(AuthService);

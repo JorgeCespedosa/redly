@@ -9,11 +9,12 @@ const router = express.Router();
 const ABIERTOS = ['pendiente', 'preparado'];
 const CAMPOS_PEDIDO = 'codigo numero destinatario cajas estado entregadoAgenciaEn seguimiento';
 
-async function buscarEntrega(req, conFoto = false) {
+// Las hojas antiguas pueden tener guardada una foto de la recogida (función retirada): no se envía.
+const SIN_FOTO = '-foto -tieneFoto';
+
+async function buscarEntrega(req) {
   if (!mongoose.isValidObjectId(req.params.id)) throw new ErrorUsuario('Hoja no encontrada', 404);
-  const consulta = Entrega.findOne({ _id: req.params.id, empresaId: req.usuario.empresaId });
-  if (conFoto) consulta.select('+foto');
-  const e = await consulta;
+  const e = await Entrega.findOne({ _id: req.params.id, empresaId: req.usuario.empresaId }).select(SIN_FOTO);
   if (!e) throw new ErrorUsuario('Hoja no encontrada', 404);
   return e;
 }
@@ -25,11 +26,11 @@ router.get('/candidatos', async (req, res) => {
   res.json(pedidos);
 });
 
-// Hojas generadas (sin foto, para que la lista cargue rápido).
+// Hojas generadas.
 router.get('/', async (req, res) => {
   const filtro = { empresaId: req.usuario.empresaId };
   if (esDia(req.query.desde)) filtro.dia = { $gte: req.query.desde };
-  const entregas = await Entrega.find(filtro).select('-pedidoIds').sort({ generadaEn: -1 }).limit(60);
+  const entregas = await Entrega.find(filtro).select(`-pedidoIds ${SIN_FOTO}`).sort({ generadaEn: -1 }).limit(60);
   res.json(entregas);
 });
 
@@ -102,26 +103,6 @@ router.post('/:id/escaneos', async (req, res) => {
   );
   const actualizada = await Entrega.findById(entrega._id).select('cajasEscaneadas');
   res.json({ enHoja: true, codigo, cajasEscaneadas: actualizada.cajasEscaneadas });
-});
-
-// Foto de la recogida. El móvil la reduce antes de subirla (unos 200 KB).
-router.put('/:id/foto',
-  express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '6mb' }),
-  async (req, res) => {
-    if (!Buffer.isBuffer(req.body) || !req.body.length) throw new ErrorUsuario('No ha llegado ninguna foto');
-    const entrega = await buscarEntrega(req);
-    entrega.foto = { data: req.body, mime: req.get('content-type'), bytes: req.body.length, subidaEn: new Date() };
-    entrega.tieneFoto = true;
-    await entrega.save();
-    res.json({ ok: true, subidaEn: entrega.foto.subidaEn });
-  });
-
-router.get('/:id/foto', async (req, res) => {
-  const entrega = await buscarEntrega(req, true);
-  if (!entrega.foto?.data) throw new ErrorUsuario('Esta hoja no tiene foto', 404);
-  res.set('Content-Type', entrega.foto.mime);
-  res.set('Cache-Control', 'private, max-age=86400');
-  res.send(entrega.foto.data);
 });
 
 module.exports = router;

@@ -10,44 +10,47 @@ import { fechaCorta, kg } from '../../shared/formato';
   selector: 'app-entrega-nueva',
   imports: [RouterLink],
   template: `
+    <a class="volver" routerLink="/entregas">← Entregas</a>
     <h1>Nueva hoja de entrega</h1>
     @if (cargando()) { <p class="cargando">Cargando…</p> }
-    @if (error()) { <div class="error">{{ error() }}</div> }
+    @if (error()) { <p class="error">{{ error() }}</p> }
 
     @if (!cargando() && !pedidos().length) {
-      <p class="cargando">No hay pedidos sin enviar.</p>
-      <a class="boton secundario" routerLink="/entregas">Volver</a>
+      <p class="vacio">No hay pedidos sin enviar.</p>
     }
 
     @if (pedidos().length) {
-      <p>Marca los pedidos que se lleva el transportista. Vienen marcados los que están «Preparado».</p>
+      <p class="ayuda intro">Marca los pedidos que se lleva el transportista. Vienen marcados los que están «Preparado».</p>
       @for (p of pedidos(); track p._id) {
         <label class="tarjeta candidato" [class.marcado]="marcados().has(p._id)">
           <input type="checkbox" [checked]="marcados().has(p._id)" (change)="alternar(p._id)" />
-          <span>
-            <strong>{{ p.codigo }} · {{ p.destinatario.nombre }}</strong><br />
-            {{ p.destinatario.cp }} {{ p.destinatario.localidad }} · {{ p.cajas.length }} caja(s) · {{ kg(p.totalKg) }} kg<br />
-            <span class="estado" [class.pendiente]="p.estado === 'pendiente'">{{ textoEstado(p.estado) }}</span>
+          <span class="datos">
+            <span class="linea1"><strong class="mono">{{ p.codigo }}</strong>
+              <span class="estado" [attr.data-estado]="p.estado">{{ textoEstado(p.estado) }}</span></span>
+            <strong>{{ p.destinatario.nombre }}</strong>
+            <span class="suave">{{ p.destinatario.cp }} {{ p.destinatario.localidad }} · {{ p.cajas.length }} {{ p.cajas.length === 1 ? 'caja' : 'cajas' }} · {{ kg(p.totalKg) }} kg</span>
           </span>
         </label>
       }
-      <div class="tarjeta totales">
-        {{ elegidos().length }} pedidos · {{ totalCajas() }} cajas · {{ kg(totalKg()) }} kg
-      </div>
-      <div class="acciones">
-        <button type="button" class="verde ancho" [disabled]="!elegidos().length || generando()" (click)="generar()">
-          {{ generando() ? 'Generando…' : 'Generar hoja y marcar como entregados' }}
+      <div class="pie">
+        <span class="totales">{{ elegidos().length }} {{ elegidos().length === 1 ? 'pedido' : 'pedidos' }} · {{ totalCajas() }} {{ totalCajas() === 1 ? 'caja' : 'cajas' }} · {{ kg(totalKg()) }} kg</span>
+        <button type="button" class="principal" [disabled]="!elegidos().length || generando()" (click)="generar()">
+          {{ generando() ? 'Generando…' : 'Generar hoja' }}
         </button>
       </div>
     }
   `,
   styles: `
-    .candidato { display: flex; gap: 14px; align-items: flex-start; font-weight: 400; cursor: pointer; margin: 0 0 10px; border: 3px solid transparent; }
-    .candidato.marcado { border-color: var(--verde); }
-    .candidato input { width: 28px; height: 28px; flex: none; margin-top: 2px; }
-    .estado { color: var(--suave); }
-    .estado.pendiente { color: var(--naranja); font-weight: 700; }
-    .totales { font-size: 1.15rem; font-weight: 700; }
+    .intro { margin: -6px 0 16px; }
+    .candidato { display: flex; gap: 14px; align-items: flex-start; font-weight: 400; cursor: pointer; margin: 0 0 10px; }
+    .candidato.marcado { border-color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta); }
+    .candidato input { width: 26px; height: 26px; flex: none; margin: 2px 0 0; accent-color: var(--tinta); }
+    .datos { display: flex; flex-direction: column; gap: 2px; }
+    .linea1 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .suave { color: var(--suave); }
+    .pie { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 14px 16px; margin: 16px -16px 0; background: var(--papel); border-top: 1px solid var(--linea); }
+    .totales { font-weight: 750; }
   `,
 })
 export class EntregaNueva implements OnInit {

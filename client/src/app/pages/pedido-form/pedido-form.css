@@ -1,27 +1,28 @@
-.numero { font-size: 2.4rem; font-weight: 800; margin: 8px 0; }
+.hecho .codigo { font-size: 2.2rem; font-weight: 800; margin: 12px 0 4px; }
+.hecho .resumen { color: var(--suave); margin: 0; }
+.codigo-pequeno { color: var(--suave); font-weight: 650; }
 .opcional { font-weight: 400; color: var(--suave); }
-.rojo { color: var(--rojo); }
+.aviso-campo { color: var(--rojo); }
 .cp { flex: 0 1 150px; }
 
 .autocompletar { position: relative; }
 .sugerencias {
-  position: absolute; left: 0; right: 0; top: 100%; z-index: 5;
-  list-style: none; margin: 4px 0 0; padding: 0;
-  background: #fff; border: 2px solid var(--azul); border-radius: 10px; overflow: hidden;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5;
+  list-style: none; margin: 0; padding: 4px;
+  background: var(--papel); border: 1.5px solid var(--tinta); border-radius: var(--radio);
+  box-shadow: 0 10px 24px rgba(20, 20, 20, 0.14);
 }
 .sugerencias button {
-  width: 100%; min-height: 56px; padding: 8px 14px; border-radius: 0;
-  background: #fff; color: var(--texto); font-weight: 400;
-  flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
-  border-bottom: 1px solid #eee;
+  width: 100%; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 8px;
+  font-weight: 400; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
 }
-.sugerencias button:hover, .sugerencias button:focus { background: #eef4fb; }
 .sugerencias span { color: var(--suave); font-size: 0.9rem; }
 
-.contador { display: flex; gap: 10px; align-items: center; max-width: 280px; }
-.contador button { width: 60px; font-size: 1.6rem; padding: 0; }
-.contador input { text-align: center; font-size: 1.4rem; font-weight: 700; }
+.contador { display: flex; gap: 8px; align-items: center; max-width: 260px; }
+.contador button { width: 56px; padding: 0; font-size: 1.5rem; }
+.contador input { text-align: center; font-size: 1.35rem; font-weight: 750; }
 
-.pesos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0 12px; margin-bottom: 12px; }
-.total { font-size: 1.2rem; font-weight: 700; margin: 12px 0 0; }
+.pesos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0 12px; }
+.pie-cajas { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.total { font-size: 1.15rem; font-weight: 750; }
+.guardar { margin-top: 4px; min-height: 58px; font-size: 1.1rem; }

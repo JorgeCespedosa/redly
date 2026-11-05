@@ -1,40 +1,31 @@
 @if (cargando()) { <p class="cargando">Cargando…</p> }
-@if (error()) { <div class="error no-imprimir">{{ error() }}</div> }
+@if (error()) { <p class="error no-imprimir">{{ error() }}</p> }
 
 @if (entrega(); as e) {
   <div class="no-imprimir">
-    <div class="ok">Pedidos marcados como «Entregado a agencia» el {{ fechaHora(e.generadaEn) }}</div>
-    <div class="acciones">
-      <button type="button" class="verde" (click)="imprimir()">Imprimir hoja (A4)</button>
-      <a class="boton secundario" routerLink="/entregas">Volver</a>
+    <a class="volver" routerLink="/entregas">← Entregas</a>
+    <div class="cabecera-pagina">
+      <h1>Hoja de entrega</h1>
+      <button type="button" (click)="imprimir()">Imprimir hoja (A4)</button>
     </div>
-
-    <section class="tarjeta foto-recogida" id="foto">
-      <h2>Foto de la recogida</h2>
-      @if (subiendo()) {
-        <p class="estado-foto subiendo">⏳ Subiendo la foto… no cierres esta pantalla.</p>
-      } @else if (aviso(); as a) {
-        <p class="estado-foto" [class.mal]="!a.ok">{{ a.texto }}</p>
-      } @else if (!e.tieneFoto) {
-        <p class="ayuda">Haz una foto de las cajas con el transportista. Queda guardada con esta hoja para poder reclamar.</p>
-      }
-      @if (fotoUrl()) { <img class="foto" [src]="fotoUrl()" alt="Foto de la recogida" /> }
-      <label class="boton" [class.verde]="!e.tieneFoto" [class.secundario]="e.tieneFoto" [class.desactivado]="subiendo()">
-        📷 {{ e.tieneFoto ? 'Cambiar la foto' : 'Hacer foto de la recogida' }}
-        <input type="file" accept="image/*" capture="environment" hidden [disabled]="subiendo()" (change)="subirFoto($event)" />
-      </label>
-    </section>
+    <p class="ayuda resumen-hoja">
+      {{ e.totales.pedidos }} pedidos · {{ e.totales.cajas }} cajas · {{ kg(e.totales.kg) }} kg ·
+      enviados el {{ fechaHora(e.generadaEn) }}
+    </p>
 
     <section class="tarjeta comprobar">
-      <h2>Comprobar la carga</h2>
+      <div class="cabecera-pagina">
+        <h2>Comprobar la carga</h2>
+        <span class="progreso" [class.completo]="!faltan().length">
+          {{ filas().length - faltan().length }} / {{ filas().length }} cajas
+        </span>
+      </div>
+      <div class="barra" aria-hidden="true"><span [style.width.%]="100 * (filas().length - faltan().length) / (filas().length || 1)"></span></div>
       <p class="ayuda">Escanea cada caja al subirla al camión. Si falta alguna o aparece una que no es de esta hoja, se avisa.</p>
-      <p class="progreso" [class.completo]="!faltan().length">
-        {{ filas().length - faltan().length }} de {{ filas().length }} cajas comprobadas
-      </p>
-      <app-lector [resultado]="lectura()" (leido)="escanear($event)" />
+      <app-lector [destacado]="true" [resultado]="lectura()" (leido)="escanear($event)" />
       @if (faltan().length && faltan().length < filas().length) {
-        <p class="faltan"><strong>Faltan: </strong>
-          @for (f of faltan(); track f.caja.codigo) { <span>{{ f.caja.codigo }} ({{ f.pedido.destinatario.nombre }})</span> }
+        <p class="faltan"><strong>Faltan:</strong>
+          @for (f of faltan(); track f.caja.codigo) { <span class="mono">{{ f.caja.codigo }}</span> }
         </p>
       }
     </section>

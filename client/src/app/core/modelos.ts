@@ -1,10 +1,11 @@
 export type Estado = 'pendiente' | 'preparado' | 'entregado_agencia' | 'entregado_cliente' | 'incidencia';
 
+// «Enviado» = entregado al transportista; «Entregado» = ha llegado al cliente.
 export const ESTADOS: { valor: Estado; texto: string }[] = [
   { valor: 'pendiente', texto: 'Pendiente' },
   { valor: 'preparado', texto: 'Preparado' },
-  { valor: 'entregado_agencia', texto: 'Entregado a agencia' },
-  { valor: 'entregado_cliente', texto: 'Entregado al cliente' },
+  { valor: 'entregado_agencia', texto: 'Enviado' },
+  { valor: 'entregado_cliente', texto: 'Entregado' },
   { valor: 'incidencia', texto: 'Incidencia' },
 ];
 
@@ -19,7 +20,7 @@ export const TIPOS_INCIDENCIA: { valor: TipoIncidencia; texto: string }[] = [
 
 export const textoIncidencia = (t?: string) => TIPOS_INCIDENCIA.find((x) => x.valor === t)?.texto ?? 'Otro';
 
-export const textoEstado =(e: Estado) => ESTADOS.find((x) => x.valor === e)?.texto ?? e;
+export const textoEstado = (e: Estado) => ESTADOS.find((x) => x.valor === e)?.texto ?? e;
 
 export interface Destinatario {
   nombre: string;
@@ -67,7 +68,6 @@ export interface Entrega {
   generadaEn: string;
   generadaPorNombre?: string;
   totales: { pedidos: number; cajas: number; kg: number };
-  tieneFoto: boolean;
   cajasEscaneadas: { codigo: string; fecha: string; usuarioNombre?: string }[];
   pedidos?: Pedido[];
 }

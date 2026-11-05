@@ -1,32 +1,31 @@
-.pestanas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
-.pestana { min-height: 52px; padding: 0 6px; font-size: 0.95rem; background: #fff; color: var(--texto); border: 2px solid var(--borde); }
-.pestana.activa { background: var(--oscuro); color: #fff; border-color: var(--oscuro); }
-.filtros label { margin-top: 8px; }
-.sin-margen { margin-top: 0; }
-.resumen { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 14px; font-weight: 600; }
+.pestanas { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 14px; }
 
-.pedido { border-left: 8px solid var(--borde); }
-.pedido[data-estado='pendiente'] { border-left-color: var(--naranja); }
-.pedido[data-estado='preparado'] { border-left-color: var(--azul); }
-.pedido[data-estado='entregado_agencia'] { border-left-color: #6a4bb3; }
-.pedido[data-estado='entregado_cliente'] { border-left-color: var(--verde); }
-.pedido[data-estado='incidencia'] { border-left-color: var(--rojo); }
-.pedido p { margin: 4px 0; }
+.buscador { display: grid; gap: 12px; }
+.buscar { display: flex; gap: 8px; }
+.buscar input { flex: 1; min-width: 0; }
 
-.arriba { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-.codigo { font-size: 1.3rem; font-weight: 800; color: var(--azul); }
-.fecha { margin-left: auto; color: var(--suave); }
-.nombre { font-size: 1.2rem; font-weight: 700; }
-.donde, .nota { color: #444; }
-.incidencia { color: var(--rojo); font-weight: 600; }
+@media (max-width: 520px) {
+  .pestanas { grid-template-columns: repeat(2, 1fr); }
+  .buscar { flex-wrap: wrap; }
+  .buscar input { flex-basis: 100%; }
+  .buscar button { flex: 1; }
+}
+.mas summary { cursor: pointer; font-weight: 650; color: var(--suave); padding: 6px 0; }
+.mas summary:hover { color: var(--tinta); }
+.mas label { margin-top: 8px; }
 
-.estados { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.estado { min-height: 46px; padding: 0 12px; font-size: 0.9rem; font-weight: 600; background: #fff; color: var(--texto); border: 2px solid var(--borde); }
-.estado.actual { color: #fff; border-color: transparent; }
-.estado.actual[data-valor='pendiente'] { background: var(--naranja); }
-.estado.actual[data-valor='preparado'] { background: var(--azul); }
-.estado.actual[data-valor='entregado_agencia'] { background: #6a4bb3; }
-.estado.actual[data-valor='entregado_cliente'] { background: var(--verde); }
-.estado.actual[data-valor='incidencia'] { background: var(--rojo); }
-.pedido .acciones { margin-top: 10px; }
-.pedido .acciones .boton { min-height: 46px; }
+.resumen { color: var(--suave); font-weight: 600; margin: 4px 0 12px; }
+
+.pedido p { margin: 3px 0; }
+.arriba { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.codigo { font-size: 1.15rem; font-weight: 800; text-decoration: none; }
+.codigo:hover { text-decoration: underline; }
+.fecha { margin-left: auto; color: var(--suave); font-size: 0.95rem; }
+.nombre { font-size: 1.15rem; font-weight: 700; }
+.detalle, .nota { color: var(--suave); }
+.incidencia { color: var(--rojo); font-weight: 650; }
+
+.estados { margin-top: 14px; }
+.estados .segmento { min-height: 44px; font-size: 0.9rem; padding: 0 10px; }
+.enlaces { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.enlaces .boton { min-height: 44px; padding: 0 16px; font-weight: 650; }

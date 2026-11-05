@@ -78,12 +78,4 @@ export class ApiService {
   escanear(id: string, codigo: string) {
     return firstValueFrom(this.http.post<ResultadoEscaneo>(`/api/entregas/${id}/escaneos`, { codigo }));
   }
-  subirFoto(id: string, foto: Blob) {
-    return firstValueFrom(this.http.put(`/api/entregas/${id}/foto`, foto, {
-      headers: { 'Content-Type': foto.type || 'image/jpeg' },
-    }));
-  }
-  foto(id: string) {
-    return firstValueFrom(this.http.get(`/api/entregas/${id}/foto`, { responseType: 'blob' }));
-  }
 }

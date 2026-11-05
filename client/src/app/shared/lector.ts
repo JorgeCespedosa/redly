@@ -19,12 +19,19 @@ export interface ResultadoLectura {
   imports: [FormsModule],
   template: `
     <div class="fila-lector">
-      <button type="button" class="verde" (click)="abrirCamara()">📷 Escanear con la cámara</button>
-      <form class="manual" (ngSubmit)="enviarManual()">
-        <input name="codigo" [(ngModel)]="manual" autocomplete="off" autocapitalize="characters"
-               placeholder="o escribe / usa el lector: 261105-K7Q4-1" aria-label="Código de caja" />
-        <button type="submit" class="secundario">OK</button>
-      </form>
+      <button type="button" [class.principal]="destacado()" (click)="abrirCamara()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M14 8v8M17 8v8"/>
+        </svg>
+        {{ soloCamara() ? 'Escanear' : 'Escanear con la cámara' }}
+      </button>
+      @if (!soloCamara()) {
+        <form class="manual" (ngSubmit)="enviarManual()">
+          <input name="codigo" [(ngModel)]="manual" autocomplete="off" autocapitalize="characters"
+                 placeholder="o escribe el código / usa el lector" aria-label="Código de caja" />
+          <button type="submit">OK</button>
+        </form>
+      }
     </div>
     @if (resultado(); as r) {
       <p class="resultado" [class.mal]="!r.ok">{{ r.texto }}</p>
@@ -45,12 +52,13 @@ export interface ResultadoLectura {
     }
   `,
   styles: `
+    :host { display: block; }
     .fila-lector { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .manual { display: flex; gap: 8px; flex: 1 1 240px; }
     .manual input { text-transform: uppercase; }
     .manual input::placeholder { text-transform: none; }
-    .resultado, .aviso { font-weight: 700; padding: 10px 14px; border-radius: 10px; background: #e3f3e7; color: var(--verde); margin: 10px 0 0; }
-    .resultado.mal, .aviso.mal { background: #fde8e7; color: var(--rojo); }
+    .resultado, .aviso { font-weight: 700; padding: 12px 14px; border-radius: var(--radio); background: var(--exito-fondo); color: var(--exito); margin: 12px 0 0; }
+    .resultado.mal, .aviso.mal { background: var(--error-fondo); color: var(--rojo); }
     .capa { position: fixed; inset: 0; z-index: 100; background: #000; }
     .capa video { width: 100%; height: 100%; object-fit: cover; }
     .guia { position: absolute; left: 8%; right: 8%; top: 50%; height: 0; border-top: 3px solid #f33; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.25); }
@@ -63,6 +71,10 @@ export interface ResultadoLectura {
 export class Lector implements OnDestroy {
   /** Resultado de la última lectura, para mostrarlo (lo pone el componente que usa el lector). */
   resultado = input<ResultadoLectura | null>(null);
+  /** Solo el botón de la cámara, sin casilla para escribir (cuando la pantalla ya tiene un buscador). */
+  soloCamara = input(false);
+  /** Botón de la cámara como acción principal de la pantalla. */
+  destacado = input(false);
   leido = output<string>();
 
   private video = viewChild<ElementRef<HTMLVideoElement>>('video');

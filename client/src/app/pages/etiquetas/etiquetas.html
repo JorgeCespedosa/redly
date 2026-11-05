@@ -1,16 +1,17 @@
 <div class="no-imprimir">
-  <h1>Etiquetas</h1>
+  <a class="volver" routerLink="/pedidos">← Pedidos</a>
+  <div class="cabecera-pagina">
+    <h1>Etiquetas</h1>
+    @if (etiquetas().length) {
+      <button type="button" class="principal" (click)="imprimir()">Imprimir {{ etiquetas().length }}</button>
+    }
+  </div>
   @if (cargando()) { <p class="cargando">Cargando…</p> }
-  @if (error()) { <div class="error">{{ error() }}</div> }
+  @if (error()) { <p class="error">{{ error() }}</p> }
   @if (etiquetas().length) {
-    <p>{{ etiquetas().length }} etiqueta(s) de 100×150 mm, una por caja.</p>
-    <div class="acciones">
-      <button type="button" class="verde" (click)="imprimir()">Imprimir</button>
-      <a class="boton secundario" routerLink="/pedidos">Volver</a>
-    </div>
     <p class="ayuda">
-      En la ventana de imprimir: elige la impresora de etiquetas, tamaño de papel 100×150 mm,
-      márgenes «Ninguno» y escala 100 %. Desactiva «Encabezados y pies de página».
+      Una etiqueta de 100×150 mm por caja. En la ventana de imprimir: la impresora de etiquetas,
+      papel 100×150 mm, márgenes «Ninguno», escala 100 % y sin «Encabezados y pies de página».
     </p>
   }
 </div>

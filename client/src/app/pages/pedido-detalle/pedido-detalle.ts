@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
@@ -10,7 +10,7 @@ import { fechaCorta, fechaHora, kg } from '../../shared/formato';
 
 /**
  * Ficha completa de un pedido: todo lo necesario para reclamar a la agencia
- * (cajas, pesos, hora de entrega, comprobación de carga, foto e historial)
+ * (cajas, pesos, hora de entrega, comprobación de carga e historial)
  * y el formulario para marcar una incidencia.
  */
 @Component({
@@ -19,7 +19,7 @@ import { fechaCorta, fechaHora, kg } from '../../shared/formato';
   templateUrl: './pedido-detalle.html',
   styleUrl: './pedido-detalle.css',
 })
-export class PedidoDetalle implements OnInit, OnDestroy {
+export class PedidoDetalle implements OnInit {
   id = input.required<string>();
   private api = inject(ApiService);
   private ruta = inject(ActivatedRoute);
@@ -34,7 +34,6 @@ export class PedidoDetalle implements OnInit, OnDestroy {
 
   pedido = signal<Pedido | null>(null);
   entrega = signal<Entrega | null>(null);
-  fotoUrl = signal<string | null>(null);
   cargando = signal(true);
   guardando = signal(false);
   error = signal('');
@@ -53,9 +52,7 @@ export class PedidoDetalle implements OnInit, OnDestroy {
       this.tipo = p.incidencia?.tipo ?? '';
       this.nota = p.estado === 'incidencia' ? p.incidencia?.nota ?? '' : '';
       if (p.entregaId) {
-        const e = await this.api.entrega(p.entregaId);
-        this.entrega.set(e);
-        if (e.tieneFoto) this.fotoUrl.set(URL.createObjectURL(await this.api.foto(e._id)));
+        this.entrega.set(await this.api.entrega(p.entregaId));
       }
     } catch (err) {
       this.error.set(mensajeError(err));
@@ -66,11 +63,6 @@ export class PedidoDetalle implements OnInit, OnDestroy {
     if (this.ruta.snapshot.fragment === 'incidencia') {
       setTimeout(() => document.getElementById('incidencia')?.scrollIntoView({ behavior: 'smooth' }), 100);
     }
-  }
-
-  ngOnDestroy() {
-    const url = this.fotoUrl();
-    if (url) URL.revokeObjectURL(url);
   }
 
   async guardarIncidencia() {

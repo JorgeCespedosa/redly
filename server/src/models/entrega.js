@@ -9,12 +9,6 @@ const entregaSchema = new Schema({
   generadaPorNombre: String,
   pedidoIds: [{ type: Schema.Types.ObjectId, ref: 'Pedido' }],
   totales: { pedidos: Number, cajas: Number, kg: Number },
-  // La foto solo se carga cuando se pide expresamente.
-  foto: {
-    type: new Schema({ data: Buffer, mime: String, bytes: Number, subidaEn: Date }, { _id: false }),
-    select: false,
-  },
-  tieneFoto: { type: Boolean, default: false },
   // Cajas leídas con la cámara o el lector al cargar el camión (comprobación de la recogida).
   cajasEscaneadas: [new Schema({
     codigo: String, fecha: Date, usuarioNombre: String,

@@ -9,33 +9,36 @@ import { fechaHora, kg } from '../../shared/formato';
   selector: 'app-entregas',
   imports: [RouterLink],
   template: `
-    <h1>Entregas a la agencia</h1>
-    <div class="tarjeta">
-      <p>Prepara la hoja cuando venga el transportista. Los pedidos que incluyas pasarán a «Entregado a agencia».</p>
-      <div class="acciones">
-        <a class="boton verde" routerLink="/entregas/nueva">Nueva hoja de entrega</a>
-      </div>
+    <div class="cabecera-pagina">
+      <h1>Entregas</h1>
+      <a class="boton principal" routerLink="/entregas/nueva">Nueva hoja de entrega</a>
     </div>
+    <p class="ayuda intro">Cuando venga el transportista, prepara la hoja: los pedidos que incluyas pasan a «Enviado».</p>
 
-    <h2>Hojas generadas</h2>
     @if (cargando()) { <p class="cargando">Cargando…</p> }
-    @if (error()) { <div class="error">{{ error() }}</div> }
+    @if (error()) { <p class="error">{{ error() }}</p> }
     @for (e of entregas(); track e._id) {
       <a class="tarjeta hoja" [routerLink]="['/entregas', e._id]">
-        <strong>{{ fechaHora(e.generadaEn) }}</strong>
-        <span>{{ e.totales.pedidos }} pedidos · {{ e.totales.cajas }} cajas · {{ kg(e.totales.kg) }} kg</span>
-        <span [class.falta]="e.cajasEscaneadas.length < e.totales.cajas">
-          Carga comprobada: {{ e.cajasEscaneadas.length }} de {{ e.totales.cajas }} cajas
+        <span class="cuando">{{ fechaHora(e.generadaEn) }}</span>
+        <span class="cifras">{{ e.totales.pedidos }} pedidos · {{ e.totales.cajas }} cajas · {{ kg(e.totales.kg) }} kg</span>
+        <span class="carga" [class.completa]="e.cajasEscaneadas.length >= e.totales.cajas">
+          {{ e.cajasEscaneadas.length >= e.totales.cajas ? '✔ Carga comprobada' : 'Carga comprobada ' + e.cajasEscaneadas.length + '/' + e.totales.cajas }}
         </span>
-        <span [class.falta]="!e.tieneFoto">{{ e.tieneFoto ? 'Con foto' : 'Sin foto de la recogida' }}</span>
+        <span class="flecha" aria-hidden="true">›</span>
       </a>
     } @empty {
-      @if (!cargando()) { <p class="cargando">Todavía no hay hojas.</p> }
+      @if (!cargando()) { <p class="vacio">Todavía no hay hojas de entrega.</p> }
     }
   `,
   styles: `
-    .hoja { display: flex; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; }
-    .falta { color: var(--naranja); font-weight: 600; }
+    .intro { margin: -4px 0 18px; }
+    .hoja { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center;
+      color: inherit; text-decoration: none; margin-bottom: 10px; }
+    .hoja:hover { border-color: var(--borde); }
+    .cuando { font-weight: 750; }
+    .cifras, .carga { grid-column: 1; color: var(--suave); }
+    .carga.completa { color: var(--exito); font-weight: 650; }
+    .flecha { grid-column: 2; grid-row: 1 / span 3; font-size: 1.8rem; color: var(--borde); }
   `,
 })
 export class Entregas implements OnInit {

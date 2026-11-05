@@ -7,25 +7,43 @@ import { AuthService } from './core/auth.service';
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
     @if (auth.conectado()) {
-      <nav class="menu no-imprimir">
-        <a routerLink="/pedidos/nuevo" routerLinkActive="activo" class="nuevo">+ Nuevo</a>
-        <a routerLink="/pedidos" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Pedidos</a>
-        <a routerLink="/entregas" routerLinkActive="activo">Entregas</a>
-        <a routerLink="/incidencias" routerLinkActive="activo">Incidencias</a>
-        <button type="button" class="salir" (click)="auth.salir()">Salir</button>
-      </nav>
+      <header class="cabecera no-imprimir">
+        <div class="interior">
+          <a routerLink="/pedidos" class="marca" aria-label="Redly, ir a pedidos">
+            <img src="logo.svg" alt="Redly" width="92" height="32" />
+          </a>
+          <nav class="menu" aria-label="Secciones">
+            <a routerLink="/pedidos" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Pedidos</a>
+            <a routerLink="/entregas" routerLinkActive="activo">Entregas</a>
+            <a routerLink="/incidencias" routerLinkActive="activo">Incidencias</a>
+          </nav>
+          <a routerLink="/pedidos/nuevo" class="boton principal nuevo">+ Nuevo pedido</a>
+          <button type="button" class="boton-texto salir" (click)="auth.salir()">Salir</button>
+        </div>
+      </header>
     }
     <main><router-outlet /></main>
   `,
   styles: `
-    .menu { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px;
-      background: var(--oscuro); position: sticky; top: 0; z-index: 10; }
-    .menu a { color: #fff; text-decoration: none; padding: 10px 12px; border-radius: 8px; font-weight: 600; }
-    .menu a.activo { background: rgba(255, 255, 255, 0.2); }
-    .menu a.nuevo { background: var(--verde); }
-    .salir { margin-left: auto; background: transparent; color: #ddd; border: 1px solid #777;
-      min-height: 44px; padding: 0 12px; font-size: 16px; }
-    main { padding: 16px; max-width: 900px; margin: 0 auto; }
+    .cabecera { background: var(--papel); border-bottom: 1px solid var(--linea); position: sticky; top: 0; z-index: 10; }
+    .interior { max-width: 960px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; }
+    .marca { display: flex; align-items: center; }
+    .marca img { display: block; height: 30px; width: auto; }
+    .menu { display: flex; gap: 4px; }
+    .menu a { position: relative; padding: 12px 10px; text-decoration: none; font-weight: 650; color: var(--suave); }
+    .menu a:hover { color: var(--tinta); }
+    .menu a.activo { color: var(--tinta); }
+    .menu a.activo::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 4px; height: 3px; border-radius: 2px; background: var(--rojo); }
+    .nuevo { margin-left: auto; min-height: 46px; }
+    @media (max-width: 640px) {
+      .interior { padding: 6px 12px 0; gap: 0 8px; }
+      .salir { margin-left: auto; }
+      .nuevo { order: 2; margin: 0 0 0 auto; min-height: 42px; padding: 0 14px; }
+      .salir { order: 3; margin: 0; }
+      .menu { order: 4; width: 100%; justify-content: space-between; }
+      .menu a { flex: 1; text-align: center; }
+    }
+    main { padding: 20px 16px 48px; max-width: 960px; margin: 0 auto; }
     @media print { main { padding: 0; max-width: none; margin: 0; } }
   `,
 })
