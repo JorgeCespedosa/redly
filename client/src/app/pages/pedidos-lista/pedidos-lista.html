@@ -1,0 +1,78 @@
+<h1>Pedidos</h1>
+
+<section class="tarjeta">
+  <h2 class="sin-margen">Buscar una caja</h2>
+  <app-lector [resultado]="lectura()" (leido)="buscarCaja($event)" />
+</section>
+
+<form class="tarjeta filtros" (ngSubmit)="buscar()">
+  <div class="fila">
+    <div>
+      <label for="desde">Desde</label>
+      <input id="desde" type="date" name="desde" [(ngModel)]="filtro.desde" (change)="buscar()" />
+    </div>
+    <div>
+      <label for="hasta">Hasta</label>
+      <input id="hasta" type="date" name="hasta" [(ngModel)]="filtro.hasta" (change)="buscar()" />
+    </div>
+  </div>
+  <label for="estado">Estado</label>
+  <select id="estado" name="estado" [(ngModel)]="filtro.estado" (change)="buscar()">
+    <option value="abiertos">Sin enviar (pendiente o preparado)</option>
+    <option [ngValue]="undefined">Todos</option>
+    @for (e of estados; track e.valor) { <option [ngValue]="e.valor">{{ e.texto }}</option> }
+  </select>
+  <label for="q">Buscar</label>
+  <input id="q" name="q" type="search" [(ngModel)]="filtro.q" placeholder="Nombre, localidad o número de pedido" />
+  <div class="acciones">
+    <button type="submit">Buscar</button>
+    <button type="button" class="secundario" (click)="soloHoy()">Hoy</button>
+    <button type="button" class="secundario" (click)="limpiar()">Quitar filtros</button>
+    <button type="button" class="secundario" [disabled]="exportando()" (click)="exportar()">
+      {{ exportando() ? 'Preparando…' : 'Exportar a Excel (CSV)' }}
+    </button>
+  </div>
+  <p class="ayuda">Exportar descarga todos los pedidos entre las fechas «Desde» y «Hasta», sea cual sea su estado. Sin fechas, descarga todos.</p>
+</form>
+
+@if (error()) { <div class="error">{{ error() }}</div> }
+
+<div class="resumen">
+  <span>{{ cargando() ? 'Cargando…' : resumen().pedidos + ' pedidos · ' + resumen().cajas + ' cajas · ' + kg(resumen().kg) + ' kg' }}</span>
+  @if (pedidos().length) {
+    <button type="button" class="secundario" (click)="imprimirTodas()">Imprimir etiquetas de esta lista</button>
+  }
+</div>
+
+@for (p of pedidos(); track p._id) {
+  <article class="tarjeta pedido" [attr.data-estado]="p.estado">
+    <div class="arriba">
+      <a class="codigo" [routerLink]="['/pedidos', p._id]">{{ p.codigo }}</a>
+      <span class="fecha">{{ fechaCorta(p.dia) }}</span>
+    </div>
+    <p class="nombre">{{ p.destinatario.nombre }}</p>
+    <p class="donde">{{ p.destinatario.cp }} {{ p.destinatario.localidad }} ({{ p.destinatario.provincia }}) · {{ p.destinatario.telefono }}</p>
+    <p class="cajas">{{ p.cajas.length }} caja(s) · {{ kg(p.totalKg) }} kg</p>
+    @if (p.contenido) { <p class="nota"><strong>Contenido:</strong> {{ p.contenido }}</p> }
+    @if (p.observaciones) { <p class="nota"><strong>Obs.:</strong> {{ p.observaciones }}</p> }
+    @if (p.entregadoAgenciaEn) { <p class="nota">Entregado a la agencia: {{ fechaHora(p.entregadoAgenciaEn) }}</p> }
+    @if (p.estado === 'incidencia') {
+      <p class="nota incidencia">Incidencia: {{ textoIncidencia(p.incidencia?.tipo) }}{{ p.incidencia?.nota ? ' · ' + p.incidencia?.nota : '' }}</p>
+    }
+
+    <div class="estados" role="group" aria-label="Estado del pedido">
+      @for (e of estados; track e.valor) {
+        <button type="button" class="estado" [class.actual]="p.estado === e.valor" [attr.data-valor]="e.valor"
+                [disabled]="cambiando() === p._id" (click)="cambiarEstado(p, e.valor)">{{ e.texto }}</button>
+      }
+    </div>
+
+    <div class="acciones">
+      <a class="boton secundario" [routerLink]="['/pedidos', p._id]">Ficha</a>
+      <a class="boton secundario" routerLink="/etiquetas" [queryParams]="{ ids: p._id }">Etiquetas</a>
+      <a class="boton secundario" [routerLink]="['/pedidos', p._id, 'editar']">Editar</a>
+    </div>
+  </article>
+} @empty {
+  @if (!cargando()) { <p class="cargando">No hay pedidos con estos filtros.</p> }
+}

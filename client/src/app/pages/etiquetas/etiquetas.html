@@ -1,0 +1,49 @@
+<div class="no-imprimir">
+  <h1>Etiquetas</h1>
+  @if (cargando()) { <p class="cargando">Cargando…</p> }
+  @if (error()) { <div class="error">{{ error() }}</div> }
+  @if (etiquetas().length) {
+    <p>{{ etiquetas().length }} etiqueta(s) de 100×150 mm, una por caja.</p>
+    <div class="acciones">
+      <button type="button" class="verde" (click)="imprimir()">Imprimir</button>
+      <a class="boton secundario" routerLink="/pedidos">Volver</a>
+    </div>
+    <p class="ayuda">
+      En la ventana de imprimir: elige la impresora de etiquetas, tamaño de papel 100×150 mm,
+      márgenes «Ninguno» y escala 100 %. Desactiva «Encabezados y pies de página».
+    </p>
+  }
+</div>
+
+<div class="hojas">
+  @for (e of etiquetas(); track e.caja.codigo) {
+    <article class="etiqueta">
+      <header class="cabecera">
+        <span class="pedido">{{ e.pedido.codigo }}</span>
+        <span class="fecha">{{ fechaCorta(e.pedido.dia) }}</span>
+      </header>
+
+      <p class="remitente">
+        Remite: {{ remitente.nombre }} · {{ remitente.direccion }} · {{ remitente.cp }} {{ remitente.localidad }} ({{ remitente.provincia }})
+      </p>
+
+      <section class="destino">
+        <p class="rotulo">DESTINATARIO</p>
+        <p class="nombre">{{ e.pedido.destinatario.nombre }}</p>
+        <p class="direccion">{{ e.pedido.destinatario.direccion }}</p>
+        <p class="cp"><strong>{{ e.pedido.destinatario.cp }}</strong> {{ e.pedido.destinatario.localidad }}</p>
+        <p class="provincia">{{ e.pedido.destinatario.provincia }}</p>
+        <p class="telefono">Tel. {{ e.pedido.destinatario.telefono }}</p>
+      </section>
+
+      <section class="bultos">
+        <div><span class="rotulo">CAJA</span><span class="grande">{{ e.caja.n }}/{{ e.pedido.cajas.length }}</span></div>
+        <div><span class="rotulo">PESO</span><span class="grande">{{ kg(e.caja.pesoKg) }} kg</span></div>
+      </section>
+
+      <footer class="pie">
+        <svg class="barras" [codigoBarras]="e.caja.codigo"></svg>
+      </footer>
+    </article>
+  }
+</div>

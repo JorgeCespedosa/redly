@@ -1,0 +1,113 @@
+@if (guardado(); as p) {
+  <div class="tarjeta">
+    <div class="ok">Pedido guardado</div>
+    <p class="numero">{{ p.codigo }}</p>
+    <p>{{ p.destinatario.nombre }} · {{ p.destinatario.localidad }} ·{{ p.cajas.length }} caja(s)</p>
+    <div class="acciones">
+      <button type="button" class="verde" (click)="otroPedido()">+ Otro pedido</button>
+      <a class="boton secundario" routerLink="/etiquetas" [queryParams]="{ ids: p._id }">Imprimir etiquetas</a>
+      <a class="boton secundario" routerLink="/pedidos">Ver pedidos</a>
+    </div>
+  </div>
+} @else {
+  <h1>{{ id() ? 'Editar pedido ' + (pedidoEditado()?.codigo ?? '') : 'Nuevo pedido' }}</h1>
+
+  @if (cargando()) { <p class="cargando">Cargando…</p> }
+  @if (bloqueado()) {
+    <div class="error">
+      Este pedido ya está «{{ textoEstado(pedidoEditado()!.estado) }}». Solo se pueden cambiar las observaciones.
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <section class="tarjeta" formGroupName="destinatario">
+      <h2>Cliente</h2>
+
+      <label for="nombre">Nombre o empresa</label>
+      <div class="autocompletar">
+        <input id="nombre" formControlName="nombre" autocomplete="off" (blur)="cerrarSugerencias()"
+               placeholder="Escribe para buscar clientes habituales" />
+        @if (sugerencias().length) {
+          <ul class="sugerencias">
+            @for (c of sugerencias(); track c._id) {
+              <li><button type="button" (mousedown)="elegirCliente(c)" (click)="elegirCliente(c)">
+                <strong>{{ c.nombre }}</strong>
+                <span>{{ c.localidad }} ({{ c.provincia }}) · {{ c.telefono }}</span>
+              </button></li>
+            }
+          </ul>
+        }
+      </div>
+      @if (clienteId()) { <p class="ayuda">Cliente habitual: se actualizarán sus datos si los cambias.</p> }
+
+      <div class="fila">
+        <div>
+          <label for="telefono">Teléfono</label>
+          <input id="telefono" formControlName="telefono" type="tel" inputmode="tel" autocomplete="off" />
+        </div>
+        <div>
+          <label for="email">Email <span class="opcional">(opcional)</span></label>
+          <input id="email" formControlName="email" type="email" inputmode="email" autocomplete="off" />
+        </div>
+      </div>
+
+      <label for="direccion">Dirección</label>
+      <input id="direccion" formControlName="direccion" autocomplete="off" placeholder="Calle, número, piso" />
+
+      <div class="fila">
+        <div class="cp">
+          <label for="cp">Código postal</label>
+          <input id="cp" formControlName="cp" inputmode="numeric" maxlength="5" autocomplete="off" />
+          @if (d.cp.invalid && d.cp.touched) { <p class="ayuda rojo">5 cifras de un CP de España</p> }
+        </div>
+        <div>
+          <label for="localidad">Localidad</label>
+          <input id="localidad" formControlName="localidad" autocomplete="off" />
+        </div>
+        <div>
+          <label for="provincia">Provincia</label>
+          <input id="provincia" formControlName="provincia" autocomplete="off" />
+        </div>
+      </div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Cajas</h2>
+      <div class="contador">
+        <button type="button" class="secundario" (click)="cambiarCajas(-1)" [disabled]="bloqueado()" aria-label="Una caja menos">−</button>
+        <input type="number" inputmode="numeric" min="1" max="50" formControlName="numCajas" (change)="ajustarCajas()" aria-label="Número de cajas" />
+        <button type="button" class="secundario" (click)="cambiarCajas(1)" [disabled]="bloqueado()" aria-label="Una caja más">+</button>
+      </div>
+
+      <div class="pesos" formArrayName="pesos">
+        @for (c of pesos.controls; track $index) {
+          <div class="peso">
+            <label [for]="'peso' + $index">Peso caja {{ $index + 1 }} (kg)</label>
+            <input [id]="'peso' + $index" [formControlName]="$index" inputmode="decimal" placeholder="7,5" autocomplete="off" />
+          </div>
+        }
+      </div>
+      @if (pesos.length > 1 && !bloqueado()) {
+        <button type="button" class="secundario" (click)="copiarPrimerPeso()">Poner a todas el peso de la caja 1</button>
+      }
+      <p class="total">Total: {{ kg(totalKg()) }} kg</p>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Contenido y notas internas</h2>
+      <p class="ayuda">Esto no se imprime nunca en la etiqueta.</p>
+      <label for="contenido">Contenido</label>
+      <textarea id="contenido" formControlName="contenido"></textarea>
+      <label for="observaciones">Observaciones internas</label>
+      <textarea id="observaciones" formControlName="observaciones"></textarea>
+    </section>
+
+    @if (error()) { <div class="error">{{ error() }}</div> }
+
+    <div class="acciones">
+      <button type="submit" class="verde ancho" [disabled]="guardando() || cargando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar pedido' }}
+      </button>
+    </div>
+  </form>
+}

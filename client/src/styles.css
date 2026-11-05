@@ -1,0 +1,83 @@
+/* Estilos comunes: letra grande, botones grandes, pensados para móvil y PC. */
+:root {
+  --oscuro: #2b2b2b;
+  --texto: #1d1d1d;
+  --suave: #666;
+  --borde: #c9c9c9;
+  --fondo: #f4f2ef;
+  --tarjeta: #fff;
+  --verde: #1f7a3a;
+  --azul: #1f5fa8;
+  --rojo: #b3261e;
+  --naranja: #b85c00;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 18px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+  line-height: 1.35;
+}
+h1 { font-size: 1.6rem; margin: 0.2em 0 0.6em; }
+h2 { font-size: 1.25rem; margin: 1.2em 0 0.5em; }
+
+label { display: block; font-weight: 600; margin: 14px 0 6px; }
+input, select, textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 1.05rem; /* 18px o más: el iPhone no hace zoom al escribir */
+  padding: 12px;
+  border: 2px solid var(--borde);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--texto);
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--azul); }
+input.ng-invalid.ng-touched, select.ng-invalid.ng-touched { border-color: var(--rojo); }
+textarea { min-height: 80px; resize: vertical; }
+
+button, .boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 0 20px;
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  border-radius: 10px;
+  background: var(--azul);
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: default; }
+.boton.secundario, button.secundario { background: #fff; color: var(--texto); border: 2px solid var(--borde); }
+.boton.verde, button.verde { background: var(--verde); }
+.boton.ancho, button.ancho { width: 100%; }
+label.boton { margin: 0; }
+
+.tarjeta { background: var(--tarjeta); border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.fila { display: flex; gap: 12px; flex-wrap: wrap; }
+.fila > * { flex: 1 1 160px; }
+.acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.error { background: #fde8e7; color: var(--rojo); padding: 12px 14px; border-radius: 10px; font-weight: 600; margin: 12px 0; }
+.ok { background: #e3f3e7; color: var(--verde); padding: 12px 14px; border-radius: 10px; font-weight: 600; margin: 12px 0; }
+.ayuda { color: var(--suave); font-size: 0.9rem; margin-top: 4px; }
+.cargando { color: var(--suave); padding: 20px 0; }
+
+/* Impresión */
+@media print {
+  body { background: #fff; }
+  .no-imprimir { display: none !important; }
+}
+.solo-imprimir { display: none; }
+@media print { .solo-imprimir { display: block; } }
+
+/* Páginas con nombre: etiquetas 100×150 mm sin márgenes, hojas de entrega en A4. */
+@page etiqueta { size: 100mm 150mm; margin: 0; }
+@page hoja { size: A4 portrait; margin: 12mm; }

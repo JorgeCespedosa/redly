@@ -1,0 +1,29 @@
+.filtros label { margin-top: 8px; }
+.sin-margen { margin-top: 0; }
+.resumen { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 14px; font-weight: 600; }
+
+.pedido { border-left: 8px solid var(--borde); }
+.pedido[data-estado='pendiente'] { border-left-color: var(--naranja); }
+.pedido[data-estado='preparado'] { border-left-color: var(--azul); }
+.pedido[data-estado='entregado_agencia'] { border-left-color: #6a4bb3; }
+.pedido[data-estado='entregado_cliente'] { border-left-color: var(--verde); }
+.pedido[data-estado='incidencia'] { border-left-color: var(--rojo); }
+.pedido p { margin: 4px 0; }
+
+.arriba { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.codigo { font-size: 1.3rem; font-weight: 800; color: var(--azul); }
+.fecha { margin-left: auto; color: var(--suave); }
+.nombre { font-size: 1.2rem; font-weight: 700; }
+.donde, .nota { color: #444; }
+.incidencia { color: var(--rojo); font-weight: 600; }
+
+.estados { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.estado { min-height: 46px; padding: 0 12px; font-size: 0.9rem; font-weight: 600; background: #fff; color: var(--texto); border: 2px solid var(--borde); }
+.estado.actual { color: #fff; border-color: transparent; }
+.estado.actual[data-valor='pendiente'] { background: var(--naranja); }
+.estado.actual[data-valor='preparado'] { background: var(--azul); }
+.estado.actual[data-valor='entregado_agencia'] { background: #6a4bb3; }
+.estado.actual[data-valor='entregado_cliente'] { background: var(--verde); }
+.estado.actual[data-valor='incidencia'] { background: var(--rojo); }
+.pedido .acciones { margin-top: 10px; }
+.pedido .acciones .boton { min-height: 46px; }

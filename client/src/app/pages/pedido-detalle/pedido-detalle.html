@@ -1,0 +1,114 @@
+@if (cargando()) { <p class="cargando">Cargando…</p> }
+@if (error() && !pedido()) { <div class="error">{{ error() }}</div> }
+
+@if (pedido(); as p) {
+  <div class="no-imprimir acciones arriba">
+    <a class="boton secundario" routerLink="/pedidos">← Pedidos</a>
+    <button type="button" (click)="imprimir()">Imprimir para reclamar</button>
+    <a class="boton secundario" routerLink="/etiquetas" [queryParams]="{ ids: p._id }">Etiquetas</a>
+  </div>
+
+  <article class="ficha">
+    <header>
+      <h1>Pedido {{ p.codigo }}</h1>
+      <span class="estado" [attr.data-estado]="p.estado">{{ textoEstado(p.estado) }}</span>
+    </header>
+    <p class="solo-imprimir remite">
+      Remitente: {{ remitente.nombre }} · {{ remitente.direccion }} · {{ remitente.cp }} {{ remitente.localidad }} ({{ remitente.provincia }})
+    </p>
+
+    @if (p.estado === 'incidencia' && p.incidencia) {
+      <section class="bloque incidencia">
+        <h2>Incidencia: {{ textoIncidencia(p.incidencia.tipo) }}</h2>
+        @if (p.incidencia.nota) { <p>{{ p.incidencia.nota }}</p> }
+        <p class="suave">Apuntada el {{ fechaHora(p.incidencia.fecha) }}</p>
+      </section>
+    }
+
+    <section class="bloque">
+      <h2>Destinatario</h2>
+      <p><strong>{{ p.destinatario.nombre }}</strong></p>
+      <p>{{ p.destinatario.direccion }}</p>
+      <p>{{ p.destinatario.cp }} {{ p.destinatario.localidad }} ({{ p.destinatario.provincia }})</p>
+      <p>Tel. {{ p.destinatario.telefono }}@if (p.destinatario.email) { · {{ p.destinatario.email }} }</p>
+    </section>
+
+    <section class="bloque">
+      <h2>Envío</h2>
+      <dl>
+        <dt>Fecha del pedido</dt><dd>{{ fechaCorta(p.dia) }}</dd>
+        <dt>Entregado al transportista</dt>
+        <dd>{{ p.entregadoAgenciaEn ? fechaHora(p.entregadoAgenciaEn) : 'Todavía no' }}</dd>
+        @if (entrega(); as e) {
+          <dt>Hoja de entrega</dt>
+          <dd><a [routerLink]="['/entregas', e._id]">{{ fechaHora(e.generadaEn) }}</a>{{ e.generadaPorNombre ? ' · ' + e.generadaPorNombre : '' }}</dd>
+        }
+      </dl>
+      <table>
+        <thead><tr><th>Caja</th><th>Código</th><th class="num">Peso</th><th>Cargada en el camión</th></tr></thead>
+        <tbody>
+          @for (c of p.cajas; track c.codigo) {
+            <tr>
+              <td>{{ c.n }}/{{ p.cajas.length }}</td>
+              <td class="mono">{{ c.codigo }}</td>
+              <td class="num">{{ kg(c.pesoKg) }} kg</td>
+              <td>
+                @if (lecturas().get(c.codigo); as hora) { ✔ escaneada {{ fechaHora(hora) }} }
+                @else if (entrega()) { <span class="suave">No se escaneó</span> }
+                @else { <span class="suave">—</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot><tr><td colspan="2">Total {{ p.cajas.length }} cajas</td><td class="num">{{ kg(p.totalKg) }} kg</td><td></td></tr></tfoot>
+      </table>
+    </section>
+
+    @if (fotoUrl()) {
+      <section class="bloque">
+        <h2>Foto de la recogida</h2>
+        <img class="foto" [src]="fotoUrl()" alt="Foto de la recogida" />
+      </section>
+    }
+
+    @if (p.contenido || p.observaciones) {
+      <section class="bloque">
+        <h2>Contenido y observaciones</h2>
+        @if (p.contenido) { <p><strong>Contenido:</strong> {{ p.contenido }}</p> }
+        @if (p.observaciones) { <p><strong>Observaciones:</strong> {{ p.observaciones }}</p> }
+      </section>
+    }
+
+    <section class="bloque">
+      <h2>Historial</h2>
+      <ul class="historial">
+        @for (h of p.historial ?? []; track $index) {
+          <li>
+            <span class="cuando">{{ fechaHora(h.fecha) }}</span>
+            <strong>{{ textoEstado(h.estado) }}</strong>
+            @if (h.usuarioNombre) { <span class="suave"> · {{ h.usuarioNombre }}</span> }
+            @if (h.nota) { <br /><span>{{ h.nota }}</span> }
+          </li>
+        }
+      </ul>
+    </section>
+  </article>
+
+  <section class="tarjeta no-imprimir" id="incidencia">
+    <h2>{{ p.estado === 'incidencia' ? 'Cambiar la incidencia' : 'Marcar incidencia' }}</h2>
+    <div class="tipos">
+      @for (t of tipos; track t.valor) {
+        <button type="button" class="tipo" [class.elegido]="tipo === t.valor" (click)="tipo = t.valor">{{ t.texto }}</button>
+      }
+    </div>
+    <label for="nota">¿Qué ha pasado?</label>
+    <textarea id="nota" [(ngModel)]="nota" placeholder="Ej.: el cliente dice que la caja 2 llegó abierta"></textarea>
+    @if (error()) { <div class="error">{{ error() }}</div> }
+    @if (aviso()) { <div class="ok">{{ aviso() }}</div> }
+    <div class="acciones">
+      <button type="button" class="rojo ancho" [disabled]="guardando()" (click)="guardarIncidencia()">
+        {{ guardando() ? 'Guardando…' : 'Guardar incidencia' }}
+      </button>
+    </div>
+  </section>
+}
