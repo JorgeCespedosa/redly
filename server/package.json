@@ -1,12 +1,13 @@
 {
-  "name": "pedidos-server",
+  "name": "redly-server",
   "version": "1.0.0",
   "description": "API de pedidos y etiquetas",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --env-file-if-exists=.env --watch src/index.js",
+    "dev": "node --env-file-if-exists=../.env --env-file-if-exists=.env --watch src/index.js",
     "dev:memoria": "node src/scripts/dev-memoria.js",
-    "usuario": "node --env-file-if-exists=.env src/scripts/crear-usuario.js"
+    "usuario": "node --env-file-if-exists=../.env --env-file-if-exists=.env src/scripts/crear-usuario.js",
+    "retirar-newsletter": "node --env-file-if-exists=../.env --env-file-if-exists=.env src/scripts/retirar-newsletter.js"
   },
   "type": "commonjs",
   "dependencies": {

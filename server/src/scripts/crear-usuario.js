@@ -13,7 +13,7 @@ async function main() {
     process.exit(1);
   }
   if (password.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres');
-  await conectar(config.mongoUri);
+  await conectar(config.mongoUri, config.mongoDb);
   const passwordHash = await bcrypt.hash(password, 12);
   await Usuario.findOneAndUpdate(
     { usuario: usuario.toLowerCase() },

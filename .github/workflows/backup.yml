@@ -1,8 +1,10 @@
-# Copia de seguridad diaria de MongoDB Atlas (el plan gratuito M0 no hace copias).
+# Copia de seguridad diaria de la base "redly" en MongoDB Atlas (el plan gratuito M0 no hace copias).
+# Solo copia la base "redly": el clúster lo comparten otros proyectos.
 # Necesita dos secretos en GitHub (Settings → Secrets → Actions):
-#   MONGODB_URI     la misma cadena de conexión que usa Render
+#   MONGO_URI       la misma cadena de conexión que usa Render
 #   BACKUP_PASSWORD contraseña para cifrar la copia (guárdala en lugar seguro)
 # La copia va cifrada porque contiene datos personales de clientes.
+# Mientras falten los secretos, no hace nada (no falla).
 name: Copia de seguridad
 
 on:
@@ -13,27 +15,36 @@ on:
 jobs:
   backup:
     runs-on: ubuntu-latest
+    env:
+      CONFIGURADO: ${{ secrets.MONGO_URI != '' && secrets.BACKUP_PASSWORD != '' }}
     steps:
+      - name: Avisar si faltan los secretos
+        if: env.CONFIGURADO != 'true'
+        run: echo "::warning::Faltan los secretos MONGO_URI y/o BACKUP_PASSWORD. No se ha hecho copia."
+
       - name: Instalar mongodump
+        if: env.CONFIGURADO == 'true'
         run: |
           wget -q https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.12.2.deb
           sudo apt-get install -y ./mongodb-database-tools-ubuntu2404-x86_64-100.12.2.deb
 
       - name: Volcar y cifrar
+        if: env.CONFIGURADO == 'true'
         env:
-          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          MONGO_URI: ${{ secrets.MONGO_URI }}
           BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
         run: |
           FECHA=$(date -u +%Y-%m-%d)
-          mongodump --uri="$MONGODB_URI" --archive=pedidos.archive --gzip
+          mongodump --uri="$MONGO_URI" --db=redly --archive=redly.archive --gzip
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSWORD" \
-              --symmetric --cipher-algo AES256 -o "pedidos-$FECHA.archive.gpg" pedidos.archive
-          rm pedidos.archive
-          ls -lh pedidos-*.gpg
+              --symmetric --cipher-algo AES256 -o "redly-$FECHA.archive.gpg" redly.archive
+          rm redly.archive
+          ls -lh redly-*.gpg
 
       - name: Guardar 30 días
+        if: env.CONFIGURADO == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: copia-${{ github.run_id }}
-          path: pedidos-*.gpg
+          path: redly-*.gpg
           retention-days: 30

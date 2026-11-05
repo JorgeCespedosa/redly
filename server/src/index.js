@@ -6,7 +6,7 @@ async function main() {
   if (!config.jwtSecret || config.jwtSecret.length < 32) {
     throw new Error('JWT_SECRET debe tener al menos 32 caracteres');
   }
-  await conectar(config.mongoUri);
+  await conectar(config.mongoUri, config.mongoDb);
   crearApp().listen(config.puerto, () => console.log(`Servidor en http://localhost:${config.puerto}`));
 }
 

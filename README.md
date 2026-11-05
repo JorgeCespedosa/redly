@@ -1,7 +1,8 @@
-# Pedidos
+# Redly
 
 Herramienta interna para apuntar pedidos una sola vez y sacar de ahí las etiquetas,
-la hoja de entrega al transportista y (próximamente) el aviso al cliente.
+la hoja de entrega al transportista, la comprobación de la carga y los datos para reclamar.
+Está en https://www.redly.es (antes, la newsletter Redly, que ya no existe).
 
 - `server/`: Node + Express + MongoDB (Mongoose). Sirve la API en `/api` y la web compilada.
 - `client/`: Angular (componentes standalone).
@@ -22,34 +23,40 @@ Para trabajar en la web con recarga automática, con el servidor anterior en mar
 
 ## Con la base de datos de verdad
 
-1. Copia `server/.env.example` como `server/.env` y rellénalo.
-2. Crea los usuarios (no hay registro público):
+Los scripts leen el `.env` de la raíz del proyecto (el de la antigua newsletter ya tiene
+`MONGO_URI`) o `server/.env` (ver `server/.env.example`). La base de datos es `redly`.
+
+1. Crea los usuarios (no hay registro público):
    `npm run usuario --prefix server -- maria "María" unaContraseñaLarga`
    Repetir el comando con el mismo usuario cambia su contraseña.
-3. `npm run dev --prefix server`
+2. `npm run dev --prefix server`
 
-## Desplegar en Render
+## Despliegue (Render)
 
-1. Sube este repositorio a GitHub (privado).
-2. En Render: New → Blueprint → elige el repositorio. Usa `render.yaml`.
-3. Pega `MONGODB_URI` en las variables de entorno. `JWT_SECRET` se genera solo.
-4. En Atlas → Network Access, permite las IP de Render (o `0.0.0.0/0`, con contraseña fuerte).
-5. Crea los usuarios desde tu PC apuntando a la base de datos de producción (paso 2 de arriba).
+Es el mismo servicio `redly` de Render que tenía la newsletter, con sus dominios
+(redly.es y www.redly.es) y su `MONGO_URI`. Cada push a `main` despliega solo.
+`render.yaml` define el servicio; `JWT_SECRET` lo genera Render.
 
-Render da HTTPS automáticamente.
+Plan gratuito: el servidor se duerme tras 15 minutos sin visitas y la primera apertura
+tarda ~50 s. Para evitarlo, Render → servicio → Settings → Instance type → Starter.
 
 ## Copias de seguridad
 
-`.github/workflows/backup.yml` hace cada noche un `mongodump` cifrado y lo guarda 30 días
-como artefacto de GitHub Actions. Necesita los secretos `MONGODB_URI` y `BACKUP_PASSWORD`.
-Lánzalo una vez a mano (Actions → Copia de seguridad → Run workflow) para comprobar que va.
+`.github/workflows/backup.yml` hace cada noche un `mongodump` cifrado de la base `redly`
+y lo guarda 30 días como artefacto de GitHub Actions. Necesita los secretos `MONGO_URI`
+y `BACKUP_PASSWORD`. Lánzalo una vez a mano (Actions → Copia de seguridad → Run workflow).
 
 Restaurar una copia:
 
 ```bash
-gpg -d pedidos-AAAA-MM-DD.archive.gpg > pedidos.archive
-mongorestore --uri="$MONGODB_URI" --archive=pedidos.archive --gzip
+gpg -d redly-AAAA-MM-DD.archive.gpg > redly.archive
+mongorestore --uri="$MONGO_URI" --archive=redly.archive --gzip
 ```
+
+## Retirada de la newsletter (una sola vez)
+
+`npm run retirar-newsletter --prefix server` guarda los suscriptores en un CSV en la raíz
+y cuenta los datos de la newsletter. Con `-- --borrar` además los borra. No toca los pedidos.
 
 ## Imprimir etiquetas (impresora térmica 100×150 mm)
 

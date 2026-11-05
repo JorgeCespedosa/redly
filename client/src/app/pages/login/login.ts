@@ -9,7 +9,7 @@ import { mensajeError } from '../../core/interceptores';
   imports: [FormsModule],
   template: `
     <div class="caja tarjeta">
-      <h1>Pedidos</h1>
+      <h1>Redly</h1>
       <form (ngSubmit)="entrar()">
         <label for="usuario">Usuario</label>
         <input id="usuario" name="usuario" [(ngModel)]="usuario" autocomplete="username" autocapitalize="none" required />

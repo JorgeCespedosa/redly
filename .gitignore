@@ -4,3 +4,10 @@ dist/
 .env
 *.log
 backup/
+
+# Ficheros locales de la antigua newsletter (no se suben)
+ENLACES.md
+Logos redly/
+redly-copia-*/
+redly-suscriptores-*.csv
+data/

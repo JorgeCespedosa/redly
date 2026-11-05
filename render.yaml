@@ -1,9 +1,12 @@
+# Redly: pedidos, etiquetas y hojas de entrega.
 # Un único servicio: Express sirve la API (/api) y la web Angular compilada.
+# Es el mismo servicio que tenía la antigua newsletter, con sus dominios (redly.es y www.redly.es,
+# añadidos a mano en Settings > Custom Domains) y su base de datos.
 services:
   - type: web
-    name: pedidos
+    name: redly
     runtime: node
-    plan: starter # el gratuito se duerme y tarda ~50 s en despertar
+    plan: free # se duerme sin visitas: la primera apertura del día tarda ~50 s
     region: frankfurt
     buildCommand: npm run build
     startCommand: npm start
@@ -11,8 +14,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
-      - key: MONGODB_URI
-        sync: false # se pega a mano en el panel de Render
+      - key: MONGO_URI # MongoDB Atlas (la misma de la newsletter); la base es "redly"
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: EMPRESA_ID
