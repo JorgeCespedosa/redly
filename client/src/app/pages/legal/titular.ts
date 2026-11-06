@@ -3,10 +3,11 @@
  * Es el ÚNICO sitio donde hay que cambiarlos.
  */
 export const TITULAR = {
+  // Mientras estén vacíos, las páginas legales no muestran esas líneas.
   /** Nombre y apellidos (autónomo) o razón social (sociedad). */
-  nombre: '[PENDIENTE]',
-  nif: '[PENDIENTE]',
-  domicilio: '[PENDIENTE]',
+  nombre: '',
+  nif: '',
+  domicilio: '',
   email: 'contacto@redly.es',
   /** Solo sociedades: «Inscrita en el Registro Mercantil de …, tomo …, folio …, hoja …». Vacío si es autónomo. */
   registro: '',

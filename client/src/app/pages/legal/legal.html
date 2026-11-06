@@ -9,9 +9,9 @@
       <h2>Titular de la web</h2>
       <p>En cumplimiento del artículo 10 de la Ley 34/2002, de servicios de la sociedad de la información y de comercio electrónico (LSSI), estos son los datos del titular de redly.es:</p>
       <dl>
-        <dt>Titular</dt><dd>{{ t.nombre }}</dd>
-        <dt>NIF</dt><dd>{{ t.nif }}</dd>
-        <dt>Domicilio</dt><dd>{{ t.domicilio }}</dd>
+        <dt>Titular</dt><dd>{{ t.nombre || 'Redly' }}</dd>
+        @if (t.nif) { <dt>NIF</dt><dd>{{ t.nif }}</dd> }
+        @if (t.domicilio) { <dt>Domicilio</dt><dd>{{ t.domicilio }}</dd> }
         <dt>Email</dt><dd><a [href]="'mailto:' + t.email">{{ t.email }}</a></dd>
         @if (t.registro) { <dt>Registro</dt><dd>{{ t.registro }}</dd> }
       </dl>
@@ -38,7 +38,7 @@
       <p class="fecha">Última actualización: {{ actualizado }}</p>
 
       <h2>Responsable</h2>
-      <p>{{ t.nombre }} (NIF {{ t.nif }}), con domicilio en {{ t.domicilio }}. Puedes escribirnos a <a [href]="'mailto:' + t.email">{{ t.email }}</a>.</p>
+      <p>{{ t.nombre || 'Redly' }}@if (t.nif) { (NIF {{ t.nif }})}@if (t.domicilio) {, con domicilio en {{ t.domicilio }}}. Puedes escribirnos a <a [href]="'mailto:' + t.email">{{ t.email }}</a>.</p>
 
       <h2>Qué datos tratamos y para qué</h2>
 
