@@ -24,6 +24,12 @@ export const requiereLogin: CanActivateFn = () => {
   return auth.conectado() ? true : inject(Router).createUrlTree(['/entrar']);
 };
 
+// Si ya has entrado, la pantalla de login te lleva directamente a los pedidos.
+export const soloInvitados: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.conectado() ? inject(Router).createUrlTree(['/pedidos']) : true;
+};
+
 // Mensaje claro para el usuario a partir de un error de la API.
 export function mensajeError(err: unknown): string {
   if (err instanceof HttpErrorResponse) {

@@ -1,12 +1,15 @@
-import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
+import { esRutaPublica } from './app.routes';
 
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    @if (auth.conectado()) {
+    @if (enLaApp()) {
       <header class="cabecera no-imprimir">
         <div class="interior">
           <a routerLink="/pedidos" class="marca" aria-label="Redly, ir a pedidos">
@@ -22,7 +25,11 @@ import { AuthService } from './core/auth.service';
         </div>
       </header>
     }
-    <main><router-outlet /></main>
+    @if (enLaApp()) {
+      <main><router-outlet /></main>
+    } @else {
+      <router-outlet />
+    }
   `,
   styles: `
     .cabecera { background: var(--papel); border-bottom: 1px solid var(--linea); position: sticky; top: 0; z-index: 10; }
@@ -49,4 +56,11 @@ import { AuthService } from './core/auth.service';
 })
 export class App {
   protected auth = inject(AuthService);
+  private router = inject(Router);
+  private url = toSignal(
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)),
+    { initialValue: this.router.url },
+  );
+  // La cabecera de la app solo dentro de la app; la web pública (landing, seguimiento, entrar) lleva la suya.
+  protected enLaApp = computed(() => this.auth.conectado() && !esRutaPublica(this.url()));
 }

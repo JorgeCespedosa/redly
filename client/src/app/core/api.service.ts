@@ -18,6 +18,18 @@ export interface ResultadoEscaneo {
   cajasEscaneadas?: Entrega['cajasEscaneadas'];
 }
 
+/** Lo que ve cualquiera al escanear una caja: sin datos personales. */
+export interface SeguimientoPublico {
+  codigo: string;
+  pedido: string;
+  caja: { n: number; de: number } | null;
+  cajas: number;
+  estado: Estado;
+  dia: string;
+  enviadoEn: string | null;
+  entregadoEn: string | null;
+}
+
 export interface FiltroPedidos {
   desde?: string;
   hasta?: string;
@@ -58,6 +70,9 @@ export class ApiService {
   }
   editarPedido(id: string, datos: DatosPedido) {
     return firstValueFrom(this.http.put<Pedido>(`/api/pedidos/${id}`, datos));
+  }
+  seguimiento(codigo: string) {
+    return firstValueFrom(this.http.get<SeguimientoPublico>(`/api/seguimiento/${encodeURIComponent(codigo)}`));
   }
   eliminarPedido(id: string) {
     return firstValueFrom(this.http.delete<{ ok: boolean; codigo: string }>(`/api/pedidos/${id}`));

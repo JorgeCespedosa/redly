@@ -3,14 +3,16 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { mensajeError } from '../../core/interceptores';
+import { CabeceraPublica } from '../../shared/cabecera-publica';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule],
+  imports: [FormsModule, CabeceraPublica],
   template: `
+    <app-cabecera-publica />
     <div class="caja tarjeta">
-      <img class="logo" src="logo.svg" alt="Redly" width="138" height="48" />
-      <p class="lema">Pedidos, etiquetas y entregas</p>
+      <h1>Iniciar sesión</h1>
+      <p class="lema">Entra con el usuario que te ha dado tu empresa.</p>
       <form (ngSubmit)="entrar()">
         <label for="usuario">Usuario</label>
         <input id="usuario" name="usuario" [(ngModel)]="usuario" autocomplete="username" autocapitalize="none" required />
@@ -25,7 +27,8 @@ import { mensajeError } from '../../core/interceptores';
   `,
   styles: `
     .caja { max-width: 420px; margin: 8vh auto 0; padding: 28px 24px; }
-    .logo { display: block; height: 44px; width: auto; }
+    @media (max-width: 460px) { .caja { margin: 24px 16px 0; } }
+    h1 { margin: 0; }
     .lema { color: var(--suave); margin: 6px 0 8px; }
   `,
 })

@@ -1,14 +1,18 @@
 import { Routes } from '@angular/router';
-import { requiereLogin } from './core/interceptores';
+import { requiereLogin, soloInvitados } from './core/interceptores';
 
 // Cada pantalla se carga solo cuando se abre (va mejor con conexión lenta).
 export const routes: Routes = [
-  { path: 'entrar', loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
+  // Públicas
+  { path: '', pathMatch: 'full', loadComponent: () => import('./pages/landing/landing').then((m) => m.Landing) },
+  { path: 'seguimiento', loadComponent: () => import('./pages/seguimiento/seguimiento').then((m) => m.Seguimiento) },
+  { path: 'entrar', canActivate: [soloInvitados], loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
+
+  // La app (con login)
   {
     path: '',
     canActivate: [requiereLogin],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'pedidos' },
       { path: 'pedidos', loadComponent: () => import('./pages/pedidos-lista/pedidos-lista').then((m) => m.PedidosLista) },
       { path: 'pedidos/nuevo', loadComponent: () => import('./pages/pedido-form/pedido-form').then((m) => m.PedidoForm) },
       { path: 'pedidos/:id', loadComponent: () => import('./pages/pedido-detalle/pedido-detalle').then((m) => m.PedidoDetalle) },
@@ -22,3 +26,9 @@ export const routes: Routes = [
   },
   { path: '**', redirectTo: '' },
 ];
+
+/** Rutas públicas: llevan su propia cabecera (la de la web), no la de la app. */
+export const esRutaPublica = (url: string) => {
+  const ruta = url.split(/[?#]/)[0];
+  return ruta === '/' || ruta === '' || ruta.startsWith('/seguimiento') || ruta.startsWith('/entrar');
+};

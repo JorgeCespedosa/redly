@@ -28,6 +28,7 @@ function crearApp() {
 
   app.get('/api/salud', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter);
+  app.use('/api/seguimiento', require('./routes/seguimiento')); // público: sin datos personales
   app.use('/api', requiereLogin);
   app.use('/api/clientes', require('./routes/clientes'));
   app.use('/api/pedidos', require('./routes/pedidos'));
