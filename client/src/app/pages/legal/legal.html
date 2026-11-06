@@ -1,0 +1,106 @@
+<app-cabecera-publica />
+
+<main class="legal">
+  @switch (tipo()) {
+    @case ('aviso-legal') {
+      <h1>Aviso legal</h1>
+      <p class="fecha">Última actualización: {{ actualizado }}</p>
+
+      <h2>Titular de la web</h2>
+      <p>En cumplimiento del artículo 10 de la Ley 34/2002, de servicios de la sociedad de la información y de comercio electrónico (LSSI), estos son los datos del titular de redly.es:</p>
+      <dl>
+        <dt>Titular</dt><dd>{{ t.nombre }}</dd>
+        <dt>NIF</dt><dd>{{ t.nif }}</dd>
+        <dt>Domicilio</dt><dd>{{ t.domicilio }}</dd>
+        <dt>Email</dt><dd><a [href]="'mailto:' + t.email">{{ t.email }}</a></dd>
+        @if (t.registro) { <dt>Registro</dt><dd>{{ t.registro }}</dd> }
+      </dl>
+
+      <h2>Qué es esta web</h2>
+      <p>redly.es presenta Redly, una herramienta para gestionar pedidos, etiquetas de envío y entregas a agencias de transporte, y da acceso a esa herramienta a los usuarios autorizados por las empresas que la utilizan. También permite a cualquier persona consultar el estado de una caja a partir del código de su etiqueta.</p>
+
+      <h2>Condiciones de uso</h2>
+      <p>Al navegar por esta web aceptas usarla de buena fe y conforme a la ley. En particular, no está permitido intentar acceder a la herramienta sin un usuario autorizado, consultar códigos de forma masiva o automatizada, ni hacer cualquier uso que pueda dañar el servicio o a terceros.</p>
+      <p>El acceso a la herramienta es personal: cada usuario es responsable de guardar su contraseña y de lo que se haga con su cuenta.</p>
+
+      <h2>Propiedad intelectual</h2>
+      <p>El nombre y el logotipo de Redly, los textos, el diseño y el código de esta web pertenecen a su titular o se usan con permiso. No pueden copiarse, modificarse ni distribuirse sin autorización, salvo para el uso normal de la web.</p>
+
+      <h2>Responsabilidad</h2>
+      <p>Procuramos que la web y la herramienta funcionen sin interrupciones y que la información sea correcta, pero no podemos garantizarlo en todo momento. El estado que muestra el seguimiento de una caja es el que registra la empresa que la envía; para cualquier duda sobre un envío concreto, contacta con ella.</p>
+
+      <h2>Ley aplicable</h2>
+      <p>Estas condiciones se rigen por la ley española. Para cualquier conflicto serán competentes los juzgados y tribunales que correspondan conforme a la normativa aplicable, incluida la de protección de consumidores cuando proceda.</p>
+    }
+
+    @case ('privacidad') {
+      <h1>Política de privacidad</h1>
+      <p class="fecha">Última actualización: {{ actualizado }}</p>
+
+      <h2>Responsable</h2>
+      <p>{{ t.nombre }} (NIF {{ t.nif }}), con domicilio en {{ t.domicilio }}. Puedes escribirnos a <a [href]="'mailto:' + t.email">{{ t.email }}</a>.</p>
+
+      <h2>Qué datos tratamos y para qué</h2>
+
+      <h3>Si contactas con ventas</h3>
+      <p>Al pulsar «Contactar con ventas» se abre tu propio programa de correo. Tratamos los datos que nos envíes (normalmente tu nombre, empresa, email y teléfono) para responderte y, si lo pides, prepararte una propuesta.</p>
+      <ul>
+        <li><strong>Base legal:</strong> tu solicitud y la aplicación de medidas precontractuales (art. 6.1.b RGPD).</li>
+        <li><strong>Conservación:</strong> el tiempo necesario para atenderte. Si no llegamos a trabajar juntos, como máximo un año desde tu último mensaje.</li>
+      </ul>
+
+      <h3>Si consultas el seguimiento de una caja</h3>
+      <p>Solo usamos el código que escribes o escaneas para buscar el estado del envío. La consulta no muestra ni pide datos personales. Para evitar abusos, el servidor registra de forma técnica y temporal la dirección IP desde la que se consulta.</p>
+      <ul>
+        <li><strong>Base legal:</strong> interés legítimo en mantener el servicio seguro (art. 6.1.f RGPD).</li>
+        <li><strong>Conservación:</strong> el registro técnico se borra automáticamente en un plazo breve, como máximo 30 días.</li>
+      </ul>
+
+      <h3>Si eres usuario de la herramienta</h3>
+      <p>Tratamos tu nombre, tu usuario y tu contraseña (guardada cifrada, nunca en claro), y registramos qué acciones haces en los pedidos, con la fecha y la hora, para que tu empresa pueda demostrar qué se envió y cuándo.</p>
+      <ul>
+        <li><strong>Base legal:</strong> el contrato con la empresa para la que trabajas (art. 6.1.b RGPD) y su interés legítimo en controlar los envíos (art. 6.1.f RGPD).</li>
+        <li><strong>Conservación:</strong> mientras tu cuenta esté activa y, después, durante los plazos legales aplicables.</li>
+      </ul>
+
+      <h3>Datos de los destinatarios de los pedidos</h3>
+      <p>Los nombres, direcciones y teléfonos de los destinatarios que las empresas apuntan en Redly los trata cada empresa como responsable. Redly los trata solo por su cuenta, como encargado del tratamiento, para preparar sus etiquetas y entregas. Si has recibido un envío y quieres ejercer tus derechos, dirígete a la empresa que te lo mandó; si no sabes cuál es, escríbenos y te ayudaremos.</p>
+
+      <h2>Con quién compartimos los datos</h2>
+      <p>No vendemos ni cedemos datos a nadie. Para que la web funcione usamos proveedores que actúan como encargados del tratamiento:</p>
+      <ul>
+        <li><strong>Render</strong>: alojamiento de la web (servidores en Fráncfort, Unión Europea).</li>
+        <li><strong>MongoDB Atlas</strong>: base de datos.</li>
+        <li><strong>GitHub</strong>: copias de seguridad, siempre cifradas.</li>
+      </ul>
+      <p>Algunos de estos proveedores son empresas de Estados Unidos. Cuando hay una transferencia internacional de datos, se hace con las garantías que prevé el RGPD: el Marco de Privacidad de Datos UE-EE. UU. o las cláusulas contractuales tipo de la Comisión Europea.</p>
+
+      <h2>Tus derechos</h2>
+      <p>Puedes pedirnos acceder a tus datos, rectificarlos, suprimirlos, oponerte a su tratamiento, limitarlo o llevártelos a otro servicio (portabilidad). Escríbenos a <a [href]="'mailto:' + t.email">{{ t.email }}</a> indicando qué derecho quieres ejercer. Te responderemos en el plazo de un mes.</p>
+      <p>Si crees que no hemos tratado bien tus datos, puedes reclamar ante la Agencia Española de Protección de Datos (<a href="https://www.aepd.es" rel="noopener" target="_blank">aepd.es</a>).</p>
+
+      <h2>Decisiones automatizadas</h2>
+      <p>No tomamos decisiones automatizadas ni elaboramos perfiles con tus datos.</p>
+    }
+
+    @case ('cookies') {
+      <h1>Política de cookies</h1>
+      <p class="fecha">Última actualización: {{ actualizado }}</p>
+
+      <h2>No usamos cookies de seguimiento</h2>
+      <p>redly.es no usa cookies de análisis, de publicidad ni de redes sociales, y no contiene herramientas de terceros que te sigan. Por eso no te mostramos ningún aviso de cookies al entrar.</p>
+
+      <h2>Qué guardamos en tu navegador</h2>
+      <p>Solo si eres usuario de la herramienta, tu navegador guarda dos cosas necesarias para que funcione, en su almacenamiento local y no en cookies:</p>
+      <ul>
+        <li><strong>La sesión iniciada</strong>, para no pedirte la contraseña en cada pantalla. Se borra al pulsar «Salir» y caduca a los 30 días.</li>
+        <li><strong>Los filtros de la lista de pedidos</strong>, para que no se pierdan al cambiar de pantalla. Se borran al cerrar la pestaña.</li>
+      </ul>
+      <p>Al ser imprescindibles para el servicio que pides, no necesitan tu consentimiento (artículo 22.2 de la LSSI). Puedes borrarlos cuando quieras desde la configuración de tu navegador.</p>
+    }
+  }
+
+  <p class="volver-inicio"><a routerLink="/">← Volver a Redly</a></p>
+</main>
+
+<footer class="pie"><app-pie-legal /></footer>

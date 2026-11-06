@@ -2,11 +2,12 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CabeceraPublica, EMAIL_VENTAS, MAILTO_VENTAS } from '../../shared/cabecera-publica';
 import { CodigoBarras } from '../../shared/codigo-barras';
+import { PieLegal } from '../../shared/pie-legal';
 
 /** Página pública de Redly: qué es, para quién y cómo funciona. */
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, CabeceraPublica, CodigoBarras],
+  imports: [RouterLink, CabeceraPublica, CodigoBarras, PieLegal],
   templateUrl: './landing.html',
   styleUrl: './landing.css',
 })

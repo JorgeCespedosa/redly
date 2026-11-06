@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService, SeguimientoPublico } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
 import { CabeceraPublica } from '../../shared/cabecera-publica';
+import { PieLegal } from '../../shared/pie-legal';
 import { fechaCorta, fechaHora } from '../../shared/formato';
 import { Lector, avisar } from '../../shared/lector';
 
@@ -12,7 +13,7 @@ import { Lector, avisar } from '../../shared/lector';
  */
 @Component({
   selector: 'app-seguimiento',
-  imports: [CabeceraPublica, Lector],
+  imports: [CabeceraPublica, Lector, PieLegal],
   template: `
     <app-cabecera-publica />
     <main class="contenedor">
@@ -43,8 +44,10 @@ import { Lector, avisar } from '../../shared/lector';
         </section>
       }
     </main>
+    <footer class="pie-legal"><app-pie-legal /></footer>
   `,
   styles: `
+    .pie-legal { display: flex; justify-content: center; padding: 24px 16px 32px; }
     .contenedor { max-width: 640px; margin: 0 auto; padding: 28px 16px 56px; }
     .intro { margin: -8px 0 18px; }
     .resultado { text-align: left; }

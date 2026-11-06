@@ -4,10 +4,11 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { mensajeError } from '../../core/interceptores';
 import { CabeceraPublica } from '../../shared/cabecera-publica';
+import { PieLegal } from '../../shared/pie-legal';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, CabeceraPublica],
+  imports: [FormsModule, CabeceraPublica, PieLegal],
   template: `
     <app-cabecera-publica />
     <div class="caja tarjeta">
@@ -24,8 +25,10 @@ import { CabeceraPublica } from '../../shared/cabecera-publica';
         </div>
       </form>
     </div>
+    <footer class="pie-legal"><app-pie-legal /></footer>
   `,
   styles: `
+    .pie-legal { display: flex; justify-content: center; padding: 32px 16px; }
     .caja { max-width: 420px; margin: 8vh auto 0; padding: 28px 24px; }
     @media (max-width: 460px) { .caja { margin: 24px 16px 0; } }
     h1 { margin: 0; }

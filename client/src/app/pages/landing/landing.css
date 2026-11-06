@@ -91,3 +91,5 @@ h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.05; letter-spacing: -
   .hero-acciones .boton { flex: 1 1 100%; }
   .etiqueta { transform: none; width: min(280px, 100%); }
 }
+.enlaces-legales { margin-left: auto; }
+@media (max-width: 600px) { .enlaces-legales { margin-left: 0; width: 100%; } }
