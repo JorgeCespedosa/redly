@@ -245,6 +245,42 @@ router.get('/competiciones', (req, res) => {
 
 router.get('/cupo', (req, res) => res.json(estadoCupo()));
 
+// TEMPORAL: para ver qué estructura devuelve FootApi en las rutas de partidos por día.
+// Solo devuelve nombres de campos y recuentos, y se guarda 1 hora (como mucho 3 consultas por hora).
+let diagnostico = null;
+router.get('/diagnostico', async (req, res) => {
+  if (diagnostico && Date.now() - diagnostico.hora < 3600_000) return res.json(diagnostico);
+  const d = new Date();
+  const [dd, mm, yy] = [d.getUTCDate(), d.getUTCMonth() + 1, d.getUTCFullYear()];
+  const rutas = [`/api/matches/top/${dd}/${mm}/${yy}`, '/api/matches/live', `/api/matches/${dd}/${mm}/${yy}`];
+  const config = require('./config');
+  const resultado = [];
+  for (const ruta of rutas) {
+    try {
+      const r = await fetch(`https://${config.footapiHost}${ruta}`, {
+        headers: { 'X-RapidAPI-Key': config.rapidapiKey, 'X-RapidAPI-Host': config.footapiHost },
+        signal: AbortSignal.timeout(15_000),
+      });
+      const texto = await r.text();
+      let cuerpo = null;
+      try { cuerpo = JSON.parse(texto); } catch { /* no es JSON */ }
+      const eventos = Array.isArray(cuerpo?.events) ? cuerpo.events : null;
+      resultado.push({
+        ruta, estado: r.status, bytes: texto.length,
+        claves: cuerpo && typeof cuerpo === 'object' ? Object.keys(cuerpo) : null,
+        eventos: eventos?.length ?? null,
+        clavesEvento: eventos?.[0] ? Object.keys(eventos[0]) : null,
+        ejemplo: eventos?.[0] ? `${eventos[0].tournament?.uniqueTournament?.name} · ${eventos[0].homeTeam?.name} - ${eventos[0].awayTeam?.name} · ${eventos[0].status?.type}` : null,
+        inicioTexto: cuerpo ? null : texto.slice(0, 120),
+      });
+    } catch (err) {
+      resultado.push({ ruta, error: `${err.name}: ${err.message}` });
+    }
+  }
+  diagnostico = { hora: Date.now(), resultado };
+  res.json(diagnostico);
+});
+
 module.exports = router;
 module.exports.partido = partido;
 module.exports.incidencia = incidencia;
