@@ -1,66 +1,49 @@
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter, map } from 'rxjs';
-import { AuthService } from './core/auth.service';
-import { esRutaPublica } from './app.routes';
+import { Component } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { PieLegal } from './shared/pie-legal';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, PieLegal],
   template: `
-    @if (enLaApp()) {
-      <header class="cabecera no-imprimir">
-        <div class="interior">
-          <a routerLink="/pedidos" class="marca" aria-label="Redly, ir a pedidos">
-            <img src="logo.svg" alt="Redly" width="92" height="32" />
-          </a>
-          <nav class="menu" aria-label="Secciones">
-            <a routerLink="/pedidos" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Pedidos</a>
-            <a routerLink="/entregas" routerLinkActive="activo">Entregas</a>
-            <a routerLink="/incidencias" routerLinkActive="activo">Incidencias</a>
-          </nav>
-          <a routerLink="/pedidos/nuevo" class="boton principal nuevo">+ Nuevo pedido</a>
-          <button type="button" class="boton-texto salir" (click)="auth.salir()">Salir</button>
-        </div>
-      </header>
-    }
-    @if (enLaApp()) {
-      <main><router-outlet /></main>
-    } @else {
-      <router-outlet />
-    }
+    <header class="cabecera">
+      <div class="interior">
+        <a routerLink="/" class="marca" aria-label="Redly, inicio">
+          <img src="logo.svg" alt="Redly" width="92" height="32" />
+          <span class="lema">Fútbol en directo</span>
+        </a>
+        <nav class="menu" aria-label="Secciones">
+          <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Partidos</a>
+          <a routerLink="/clasificacion" routerLinkActive="activo">Clasificaciones</a>
+        </nav>
+      </div>
+    </header>
+    <main><router-outlet /></main>
+    <footer class="pie">
+      <div class="interior">
+        <span>© Redly · Datos de partidos: FootApi</span>
+        <app-pie-legal />
+      </div>
+    </footer>
   `,
   styles: `
     .cabecera { background: var(--papel); border-bottom: 1px solid var(--linea); position: sticky; top: 0; z-index: 10; }
-    .interior { max-width: 960px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; }
-    .marca { display: flex; align-items: center; }
-    .marca img { display: block; height: 30px; width: auto; }
-    .menu { display: flex; gap: 4px; }
-    .menu a { position: relative; padding: 12px 10px; text-decoration: none; font-weight: 650; color: var(--suave); }
+    .interior { max-width: 960px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; }
+    .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 10px 0; }
+    .marca img { display: block; height: 28px; width: auto; }
+    .lema { color: var(--suave); font-weight: 650; font-size: 0.9rem; padding-left: 10px; border-left: 1px solid var(--linea); }
+    .menu { margin-left: auto; display: flex; gap: 4px; }
+    .menu a { position: relative; padding: 18px 12px; text-decoration: none; font-weight: 700; color: var(--suave); }
     .menu a:hover { color: var(--tinta); }
     .menu a.activo { color: var(--tinta); }
-    .menu a.activo::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 4px; height: 3px; border-radius: 2px; background: var(--rojo); }
-    .nuevo { margin-left: auto; min-height: 46px; }
-    @media (max-width: 640px) {
-      .interior { padding: 6px 12px 0; gap: 0 8px; }
-      .salir { margin-left: auto; }
-      .nuevo { order: 2; margin: 0 0 0 auto; min-height: 42px; padding: 0 14px; }
-      .salir { order: 3; margin: 0; }
-      .menu { order: 4; width: 100%; justify-content: space-between; }
-      .menu a { flex: 1; text-align: center; }
+    .menu a.activo::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 8px; height: 3px; border-radius: 2px; background: var(--rojo); }
+    @media (max-width: 560px) {
+      .lema { display: none; }
+      .menu a { padding: 16px 8px; }
     }
-    main { padding: 20px 16px 48px; max-width: 960px; margin: 0 auto; }
-    @media print { main { padding: 0; max-width: none; margin: 0; } }
+    main { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; min-height: 70vh; }
+    .pie { border-top: 1px solid var(--linea); color: var(--suave); font-size: 0.9rem; }
+    .pie .interior { justify-content: space-between; padding: 20px 16px 28px; }
   `,
 })
-export class App {
-  protected auth = inject(AuthService);
-  private router = inject(Router);
-  private url = toSignal(
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)),
-    { initialValue: this.router.url },
-  );
-  // La cabecera de la app solo dentro de la app; la web pública (landing, seguimiento, entrar) lleva la suya.
-  protected enLaApp = computed(() => this.auth.conectado() && !esRutaPublica(this.url()));
-}
+export class App {}

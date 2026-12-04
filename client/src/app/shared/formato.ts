@@ -1,30 +1,69 @@
-// Utilidades pequeñas de formato y validación, en español.
+import { PartidoResumen } from '../core/api.service';
 
-export const hoy = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
+const ZONA = 'Europe/Madrid';
 
-// "2026-12-18" -> "18/12/2026"
-export const fechaCorta = (dia: string) => (dia ? dia.split('-').reverse().join('/') : '');
+/** Fecha de hoy en Madrid, AAAA-MM-DD. */
+export const hoy = () => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONA }).format(new Date());
 
-export const fechaHora = (iso?: string) => iso
-  ? new Date(iso).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-  : '';
-
-// 7.5 -> "7,5"
-export const kg = (n: number) => (Math.round((n || 0) * 100) / 100).toLocaleString('es-ES', { maximumFractionDigits: 2 });
-
-// "7,5" -> 7.5 (NaN si no es un número)
-export const leerPeso = (s: string) => Number(String(s ?? '').replace(',', '.').trim());
-
-// Provincia a partir de las dos primeras cifras del código postal.
-const PROVINCIAS = [
-  '', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Ávila', 'Badajoz', 'Illes Balears', 'Barcelona', 'Burgos',
-  'Cáceres', 'Cádiz', 'Castellón', 'Ciudad Real', 'Córdoba', 'A Coruña', 'Cuenca', 'Girona', 'Granada',
-  'Guadalajara', 'Gipuzkoa', 'Huelva', 'Huesca', 'Jaén', 'León', 'Lleida', 'La Rioja', 'Lugo', 'Madrid',
-  'Málaga', 'Murcia', 'Navarra', 'Ourense', 'Asturias', 'Palencia', 'Las Palmas', 'Pontevedra', 'Salamanca',
-  'Santa Cruz de Tenerife', 'Cantabria', 'Segovia', 'Sevilla', 'Soria', 'Tarragona', 'Teruel', 'Toledo',
-  'Valencia', 'Valladolid', 'Bizkaia', 'Zamora', 'Zaragoza', 'Ceuta', 'Melilla',
-];
-export function provinciaDeCp(cp: string): string {
-  if (!/^\d{5}$/.test(cp)) return '';
-  return PROVINCIAS[Number(cp.slice(0, 2))] ?? '';
+/** Suma días a una fecha AAAA-MM-DD. */
+export function sumarDias(fecha: string, dias: number): string {
+  const d = new Date(`${fecha}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
 }
+
+/** "2026-12-04" -> "jueves 4 de diciembre" */
+export function fechaLarga(fecha: string): string {
+  return new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+}
+
+/** "2026-12-04" -> "jue 4" */
+export function fechaCorta(fecha: string): string {
+  const d = new Date(`${fecha}T12:00:00Z`);
+  const dia = d.toLocaleDateString('es-ES', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
+  return `${dia} ${d.getUTCDate()}`;
+}
+
+/** Hora de inicio en Madrid: "21:00". */
+export const hora = (ms: number | null) =>
+  ms ? new Date(ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: ZONA }) : '';
+
+/** "hace 2 min" a partir de una fecha ISO. */
+export function hace(iso: string): string {
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  if (s < 60) return 'hace un momento';
+  const m = Math.round(s / 60);
+  if (m < 60) return `hace ${m} min`;
+  return `a las ${new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: ZONA })}`;
+}
+
+/**
+ * Lo que se enseña en lugar de la hora: el minuto si se está jugando ("67'"), "Descanso",
+ * "Final", "Aplazado"… o la hora de inicio si aún no ha empezado.
+ */
+export function marcadorEstado(p: PartidoResumen, ahora = Date.now()): { texto: string; vivo: boolean } {
+  if (p.estado === 'inprogress') {
+    if (p.codigoEstado === 31) return { texto: 'Descanso', vivo: true };
+    if (p.codigoEstado === 32 || p.codigoEstado === 33 || p.codigoEstado === 34) return { texto: 'Prórroga', vivo: true };
+    if (p.codigoEstado === 50) return { texto: 'Penaltis', vivo: true };
+    if (p.inicioPeriodo) {
+      const base = p.codigoEstado === 7 ? 45 : p.codigoEstado === 41 ? 90 : p.codigoEstado === 42 ? 105 : 0;
+      const tope = base + (p.codigoEstado === 41 || p.codigoEstado === 42 ? 15 : 45);
+      const min = base + Math.floor((ahora - p.inicioPeriodo) / 60000) + 1;
+      return { texto: min > tope ? `${tope}+'` : `${Math.max(min, base + 1)}'`, vivo: true };
+    }
+    return { texto: 'En juego', vivo: true };
+  }
+  if (p.estado === 'finished') return { texto: 'Final', vivo: false };
+  if (p.estado === 'postponed') return { texto: 'Aplazado', vivo: false };
+  if (p.estado === 'canceled') return { texto: 'Suspendido', vivo: false };
+  if (p.estado === 'interrupted') return { texto: 'Interrumpido', vivo: false };
+  return { texto: hora(p.inicio), vivo: false };
+}
+
+/** Versión corta del estado para pantallas estrechas ("Descanso" -> "Desc."). */
+export function estadoCorto(texto: string): string {
+  return ({ Descanso: 'Desc.', Prórroga: 'Prór.', Penaltis: 'Pen.', Aplazado: 'Apl.', Suspendido: 'Susp.', Interrumpido: 'Int.', 'En juego': 'Vivo' } as Record<string, string>)[texto] ?? texto;
+}
+
+export const haEmpezado =(p: PartidoResumen) => p.estado !== 'notstarted' && p.golesLocal !== null;

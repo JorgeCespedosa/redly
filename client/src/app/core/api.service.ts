@@ -1,116 +1,123 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { Cliente, Destinatario, Entrega, Estado, Pedido } from './modelos';
 
-export interface DatosPedido {
-  clienteId?: string | null;
-  destinatario: Destinatario;
-  pesos: string[];
-  contenido: string;
-  observaciones: string;
-}
-
-export interface ResultadoEscaneo {
-  enHoja: boolean;
+export interface Equipo {
+  id: number | null;
+  nombre: string;
+  nombreLargo: string;
   codigo: string;
-  mensaje?: string;
-  cajasEscaneadas?: Entrega['cajasEscaneadas'];
+  color: string | null;
+  colorTexto: string | null;
 }
 
-/** Lo que ve cualquiera al escanear una caja: sin datos personales. */
-export interface SeguimientoPublico {
-  codigo: string;
-  pedido: string;
-  caja: { n: number; de: number } | null;
-  cajas: number;
-  estado: Estado;
-  dia: string;
-  enviadoEn: string | null;
-  entregadoEn: string | null;
+export interface PartidoResumen {
+  id: number;
+  competicion: { id: number | null; nombre: string; pais: string };
+  inicio: number | null;
+  estado: string; // notstarted | inprogress | finished | postponed | canceled…
+  codigoEstado: number | null;
+  textoEstado: string;
+  inicioPeriodo: number | null;
+  local: Equipo;
+  visitante: Equipo;
+  golesLocal: number | null;
+  golesVisitante: number | null;
+  descansoLocal: number | null;
+  descansoVisitante: number | null;
+  jornada: number | null;
+  estadio: string | null;
+  arbitro: string | null;
 }
 
-/** Resultado del buscador de paquetes de cualquier agencia (Track.Global). */
-export interface Paquete {
-  numero: string;
-  encontrado: boolean;
-  estado: 'entregado' | 'en_transito' | 'sin_datos';
-  agencias: string[];
-  origen: string | null;
-  destino: string | null;
-  dias: number | null;
-  eventos: { fecha: string | null; descripcion: string; lugar: string; agencia: string | null }[];
-  consultadoEn: string;
-  deCache?: boolean;
+interface Respuesta {
+  actualizado: string;
+  datosViejos: boolean;
 }
 
-export interface FiltroPedidos {
-  desde?: string;
-  hasta?: string;
-  estado?: string;
-  q?: string;
+export interface Jornada extends Respuesta {
+  fecha: string;
+  enVivo: boolean;
+  total: number;
+  competiciones: { competicion: PartidoResumen['competicion']; partidos: PartidoResumen[] }[];
 }
 
-const params = (o: object) => {
-  let p = new HttpParams();
-  for (const [k, v] of Object.entries(o)) if (v) p = p.set(k, String(v));
-  return p;
-};
+export interface Incidencia {
+  tipo: string;
+  clase: string | null;
+  minuto: number | null;
+  añadido: number | null;
+  local: boolean | null;
+  jugador: string | null;
+  asistencia: string | null;
+  entra: string | null;
+  sale: string | null;
+  marcador: string | null;
+  texto: string | null;
+}
+
+export interface FichaPartido extends Respuesta {
+  partido: PartidoResumen;
+  incidencias: Incidencia[];
+}
+
+export interface Estadisticas extends Respuesta {
+  estadisticas: { nombre: string; local: string; visitante: string; valorLocal: number; valorVisitante: number }[];
+}
+
+export interface Jugador { nombre: string; dorsal: number | null; posicion: string; suplente: boolean; capitan: boolean }
+export interface Alineaciones extends Respuesta {
+  confirmadas: boolean;
+  local: { formacion: string | null; titulares: Jugador[]; suplentes: Jugador[] };
+  visitante: { formacion: string | null; titulares: Jugador[]; suplentes: Jugador[] };
+}
+
+export interface FilaClasificacion {
+  posicion: number;
+  equipo: Equipo;
+  jugados: number;
+  ganados: number;
+  empatados: number;
+  perdidos: number;
+  favor: number;
+  contra: number;
+  puntos: number;
+  zona: string | null;
+}
+export interface TablaClasificacion extends Respuesta {
+  competicion: string;
+  temporada: string;
+  tablas: { nombre: string; filas: FilaClasificacion[] }[];
+}
+
+export const COMPETICIONES = [
+  { clave: 'laliga', nombre: 'LaLiga' },
+  { clave: 'champions', nombre: 'Champions' },
+  { clave: 'hypermotion', nombre: 'Hypermotion' },
+  { clave: 'premier', nombre: 'Premier' },
+  { clave: 'seriea', nombre: 'Serie A' },
+  { clave: 'bundesliga', nombre: 'Bundesliga' },
+  { clave: 'ligue1', nombre: 'Ligue 1' },
+];
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private http = inject(HttpClient);
+  private get = <T>(url: string) => firstValueFrom(this.http.get<T>(url));
 
-  buscarClientes(q: string) {
-    return this.http.get<Cliente[]>('/api/clientes', { params: params({ q }) });
+  partidos(fecha: string) {
+    return this.get<Jornada>(`/api/futbol/partidos?fecha=${fecha}`);
   }
-
-  pedidos(filtro: FiltroPedidos) {
-    return firstValueFrom(this.http.get<Pedido[]>('/api/pedidos', { params: params(filtro) }));
+  partido(id: number) {
+    return this.get<FichaPartido>(`/api/futbol/partido/${id}`);
   }
-  exportarCsv(desde?: string, hasta?: string) {
-    return firstValueFrom(this.http.get('/api/pedidos/exportar', {
-      params: params({ desde, hasta }), responseType: 'blob', observe: 'response',
-    }));
+  estadisticas(id: number, vivo: boolean) {
+    return this.get<Estadisticas>(`/api/futbol/partido/${id}/estadisticas?vivo=${vivo ? 1 : 0}`);
   }
-  pedidosPorIds(ids: string[]) {
-    return firstValueFrom(this.http.get<Pedido[]>('/api/pedidos', { params: params({ ids: ids.join(',') }) }));
+  alineaciones(id: number, vivo: boolean) {
+    return this.get<Alineaciones>(`/api/futbol/partido/${id}/alineaciones?vivo=${vivo ? 1 : 0}`);
   }
-  pedido(id: string) {
-    return firstValueFrom(this.http.get<Pedido>(`/api/pedidos/${id}`));
-  }
-  crearPedido(datos: DatosPedido) {
-    return firstValueFrom(this.http.post<Pedido>('/api/pedidos', datos));
-  }
-  editarPedido(id: string, datos: DatosPedido) {
-    return firstValueFrom(this.http.put<Pedido>(`/api/pedidos/${id}`, datos));
-  }
-  buscarPaquete(numero: string) {
-    return firstValueFrom(this.http.get<Paquete>(`/api/paquetes/${encodeURIComponent(numero)}`));
-  }
-  seguimiento(codigo: string) {
-    return firstValueFrom(this.http.get<SeguimientoPublico>(`/api/seguimiento/${encodeURIComponent(codigo)}`));
-  }
-  eliminarPedido(id: string) {
-    return firstValueFrom(this.http.delete<{ ok: boolean; codigo: string }>(`/api/pedidos/${id}`));
-  }
-  cambiarEstado(id: string, estado: Estado, nota?: string, tipo?: string) {
-    return firstValueFrom(this.http.patch<Pedido>(`/api/pedidos/${id}/estado`, { estado, nota, tipo }));
-  }
-
-  candidatos() {
-    return firstValueFrom(this.http.get<Pedido[]>('/api/entregas/candidatos'));
-  }
-  entregas() {
-    return firstValueFrom(this.http.get<Entrega[]>('/api/entregas'));
-  }
-  entrega(id: string) {
-    return firstValueFrom(this.http.get<Entrega>(`/api/entregas/${id}`));
-  }
-  crearEntrega(pedidoIds: string[]) {
-    return firstValueFrom(this.http.post<Entrega>('/api/entregas', { pedidoIds }));
-  }
-  escanear(id: string, codigo: string) {
-    return firstValueFrom(this.http.post<ResultadoEscaneo>(`/api/entregas/${id}/escaneos`, { codigo }));
+  clasificacion(comp: string) {
+    return this.get<TablaClasificacion>(`/api/futbol/clasificacion/${comp}`);
   }
 }

@@ -14,4 +14,4 @@ export const TITULAR = {
 };
 
 /** Fecha de la última revisión de los textos legales. */
-export const ACTUALIZADO = '6 de noviembre de 2026';
+export const ACTUALIZADO = '4 de diciembre de 2026';

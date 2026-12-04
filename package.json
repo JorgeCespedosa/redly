@@ -1,7 +1,7 @@
 {
   "name": "redly",
   "private": true,
-  "description": "Redly: pedidos, etiquetas y hojas de entrega",
+  "description": "Redly: fútbol en directo",
   "engines": {
     "node": "24.x"
   },

@@ -1,14 +1,13 @@
-// Toda la configuración sale de variables de entorno (en local, del fichero .env).
+// Toda la configuración sale de variables de entorno (en Render: servicio redly → Environment).
 const config = {
   puerto: Number(process.env.PORT) || 3000,
-  // En Render se llama MONGO_URI (la variable que ya tenía Redly).
-  mongoUri: process.env.MONGO_URI || process.env.MONGODB_URI,
-  mongoDb: process.env.MONGO_DB || 'redly',
-  jwtSecret: process.env.JWT_SECRET,
-  jwtDuracion: process.env.JWT_DURACION || '30d',
-  // Hoy solo hay una empresa. El campo existe para no rehacer los modelos en el futuro.
-  empresaId: process.env.EMPRESA_ID || 'gil',
-  zonaHoraria: 'Europe/Madrid',
+  // Clave de RapidAPI (la misma sirve para todas las APIs a las que estés suscrito).
+  rapidapiKey: process.env.RAPIDAPI_KEY || '',
+  footapiHost: process.env.FOOTAPI_HOST || 'footapi7.p.rapidapi.com',
+  // Solo para pruebas en local contra una API de mentira.
+  footapiUrl: process.env.FOOTAPI_URL || '',
+  // Tope de consultas a FootApi al día. Plan gratuito: 50/día (dejamos margen). Plan Pro: 15.000/día.
+  maxConsultasDia: Number(process.env.FUTBOL_MAX_AL_DIA) || 45,
 };
 
 module.exports = config;

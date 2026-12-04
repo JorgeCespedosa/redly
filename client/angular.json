@@ -51,11 +51,6 @@
             ],
             "styles": [
               "src/styles.css"
-            ],
-            "allowedCommonJsDependencies": [
-              "jsbarcode",
-              "@zxing/library",
-              "@zxing/browser"
             ]
           },
           "configurations": {

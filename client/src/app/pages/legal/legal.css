@@ -1,5 +1,5 @@
 :host { display: block; }
-.legal { max-width: 720px; margin: 0 auto; padding: 36px 20px 48px; line-height: 1.6; }
+.legal { max-width: 720px; margin: 0 auto; padding: 12px 0 24px; line-height: 1.6; }
 .legal h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); margin-bottom: 4px; }
 .fecha { color: var(--suave); margin: 0 0 28px; }
 .legal h2 { font-size: 1.2rem; margin: 32px 0 10px; }
@@ -13,5 +13,4 @@ dt { color: var(--suave); }
 dd { margin: 0; font-weight: 650; }
 .volver-inicio { margin-top: 40px; }
 .volver-inicio a { color: var(--suave); text-decoration: none; font-weight: 650; }
-.pie { border-top: 1px solid var(--linea); padding: 20px; display: flex; justify-content: center; }
 @media (max-width: 520px) { dl { grid-template-columns: 1fr; gap: 2px; } dd { margin-bottom: 8px; } }

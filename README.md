@@ -1,108 +1,57 @@
-# Redly
+# Redly · Fútbol en directo
 
-Herramienta interna para apuntar pedidos una sola vez y sacar de ahí las etiquetas,
-la hoja de entrega al transportista, la comprobación de la carga y los datos para reclamar.
-Está en https://www.redly.es (antes, la newsletter Redly, que ya no existe).
+Web pública de fútbol en https://www.redly.es: partidos del día con resultados en directo,
+ficha de cada partido (goles, tarjetas, cambios, estadísticas y alineaciones) y clasificaciones
+de LaLiga, Champions, LaLiga Hypermotion, Premier, Serie A, Bundesliga y Ligue 1.
 
-- `server/`: Node + Express + MongoDB (Mongoose). Sirve la API en `/api` y la web compilada.
-- `client/`: Angular (componentes standalone).
+Los datos vienen de [FootApi](https://rapidapi.com/fluis.lacasse/api/footapi7) (RapidAPI),
+que usa la misma estructura de datos que SofaScore.
 
-## Probar en local sin tocar datos reales
+- `server/`: Node + Express. Hace de intermediario con FootApi (la clave nunca llega al
+  navegador), traduce los datos a un formato propio en español y los guarda en memoria.
+- `client/`: Angular (componentes standalone). Pantallas: `/` (partidos por día),
+  `/partido/:id`, `/clasificacion/:competición` y páginas legales.
+
+## Cupo de la API
+
+FootApi gratis (Basic) da **50 consultas al día**; Pro (9,99 $/mes) da 15.000 al día.
+Para que alcance, el servidor:
+
+- guarda cada respuesta en memoria: partidos de hoy 3 min, partido en juego 2 min,
+  partidos terminados y días pasados varias horas, clasificaciones 1 hora;
+- alarga esos tiempos cuando queda poco cupo del día;
+- no pasa de `FUTBOL_MAX_AL_DIA` consultas al día (45 por defecto) y, si se agota,
+  sigue enseñando los últimos datos guardados;
+- pide estadísticas y alineaciones solo cuando alguien abre esa pestaña;
+- no descarga escudos (cada imagen gastaría una consulta): se dibujan con los colores del equipo.
+
+Con el plan gratis la web funciona, pero los datos se refrescan poco cuando hay muchas visitas.
+Para resultados en directo de verdad, plan Pro y `FUTBOL_MAX_AL_DIA=14000`.
+
+`GET /api/futbol/cupo` dice cuántas consultas se han gastado hoy.
+
+## Configuración (Render → servicio redly → Environment)
+
+- `RAPIDAPI_KEY`: clave de RapidAPI, con suscripción a FootApi.
+- `FUTBOL_MAX_AL_DIA`: tope diario de consultas a FootApi (45 con el plan gratis).
+
+## Probar en local
 
 ```bash
 npm ci --prefix server && npm ci --prefix client
 npm run build --prefix client
-npm run dev:memoria --prefix server
+RAPIDAPI_KEY=tu-clave npm start --prefix server
 ```
 
-Abre http://localhost:3000 y entra con `prueba` / `prueba1234`. La base de datos vive en
-memoria y se borra al parar el servidor (la primera vez descarga MongoDB, unos 800 MB).
+Abre http://localhost:3000. Para trabajar en la web con recarga automática, con el servidor
+anterior en marcha: `npm start --prefix client` y abre http://localhost:4200.
 
-Para trabajar en la web con recarga automática, con el servidor anterior en marcha:
-`npm start --prefix client` y abre http://localhost:4200.
+Para probar sin gastar cupo se puede apuntar el servidor a una API de mentira con
+`FOOTAPI_URL=http://localhost:PUERTO`.
 
-## Con la base de datos de verdad
+## Historia
 
-Los scripts leen el `.env` de la raíz del proyecto (el de la antigua newsletter ya tiene
-`MONGO_URI`) o `server/.env` (ver `server/.env.example`). La base de datos es `redly`.
-
-1. Crea los usuarios (no hay registro público):
-   `npm run usuario --prefix server -- maria "María" unaContraseñaLarga`
-   Repetir el comando con el mismo usuario cambia su contraseña.
-2. `npm run dev --prefix server`
-
-## Despliegue (Render)
-
-Es el mismo servicio `redly` de Render que tenía la newsletter, con sus dominios
-(redly.es y www.redly.es) y su `MONGO_URI`. Cada push a `main` despliega solo.
-`render.yaml` define el servicio; `JWT_SECRET` lo genera Render.
-
-Plan gratuito: el servidor se duerme tras 15 minutos sin visitas y la primera apertura
-tarda ~50 s. Para evitarlo, Render → servicio → Settings → Instance type → Starter.
-
-## Copias de seguridad
-
-`.github/workflows/backup.yml` hace cada noche un `mongodump` cifrado de la base `redly`
-y lo guarda 30 días como artefacto de GitHub Actions. Necesita los secretos `MONGO_URI`
-y `BACKUP_PASSWORD`. Lánzalo una vez a mano (Actions → Copia de seguridad → Run workflow).
-
-Restaurar una copia:
-
-```bash
-gpg -d redly-AAAA-MM-DD.archive.gpg > redly.archive
-mongorestore --uri="$MONGO_URI" --archive=redly.archive --gzip
-```
-
-## Retirada de la newsletter (una sola vez)
-
-`npm run retirar-newsletter --prefix server` guarda los suscriptores en un CSV en la raíz
-y cuenta los datos de la newsletter. Con `-- --borrar` además los borra. No toca los pedidos.
-
-## Imprimir etiquetas (impresora térmica 100×150 mm)
-
-En el PC con Windows, una vez:
-
-1. Panel de control → Impresoras → impresora de etiquetas → Preferencias de impresión:
-   tamaño de papel 100×150 mm (4×6"), orientación vertical.
-2. En Chrome o Edge, al imprimir: esa impresora, márgenes «Ninguno», escala 100 %,
-   sin «Encabezados y pies de página». Chrome lo recuerda para la próxima vez.
-
-La hoja de entrega se imprime en A4 en la impresora normal.
-
-## Escanear cajas
-
-Cada etiqueta lleva un código CODE128 (`261105-K7Q4-1` = caja 1 del pedido 261105-K7Q4). Se puede leer:
-
-- Con la cámara del móvil: botón «Escanear con la cámara». Solo funciona con `https://`
-  (en Render sí; en pruebas desde el móvil por la red de casa, no).
-- Con un lector USB o Bluetooth: se pone el cursor en la casilla del código y se escanea.
-  El lector escribe el código y pulsa Intro él solo.
-
-Dónde se usa:
-
-- **Pedidos → Buscar una caja**: abre el pedido de esa caja.
-- **Hoja de entrega → Comprobar la carga**: se escanea cada caja al subirla al camión.
-  Marca las leídas, dice cuáles faltan y avisa (pitido grave) si una caja no es de esa hoja.
-  Las lecturas quedan guardadas con la hora para poder reclamar.
-
-## Reglas que hay que respetar
-
-- El campo `contenido` de un pedido NUNCA aparece en la etiqueta.
-- Una vez entregado a la agencia, un pedido ya no deja cambiar cajas, pesos ni dirección
-  (son la prueba para reclamar). Solo las observaciones.
-- Cada cambio de estado queda en `historial`, con quién y cuándo.
-- Eliminar un pedido (botón en su ficha o al editarlo) es recuperable: se marca
-  `eliminado: true` y deja de verse en la app, pero sigue en la base de datos. Para
-  recuperarlo, poner `eliminado: false` en ese documento de la colección `pedidos`.
-
-## Buscador de paquetes (`/buscar`)
-
-Página pública para buscar un envío de cualquier agencia por su número de seguimiento.
-Usa la API [Track.Global](https://rapidapi.com/trackglobal/api/track-global) de RapidAPI
-(`GET /search?track=NÚMERO`), que detecta la agencia sola.
-
-- La clave va en Render → Environment → `RAPIDAPI_KEY`. Solo la usa el servidor; el navegador
-  nunca la ve. Sin clave, la página dice que el buscador aún no está activado.
-- Para no gastar el plan gratuito: cada número se guarda 15 minutos, cada persona puede hacer
-  6 búsquedas cada 10 minutos y hay un tope diario (`PAQUETES_MAX_AL_DIA`, 10 por defecto).
-- La API tarda unos 12 segundos por consulta; la página lo avisa.
+Antes, Redly fue una newsletter y después una herramienta de pedidos y etiquetas para
+una empresa de jamones. Ese código sigue en el historial de git. Sus datos (pedidos, clientes)
+siguen en la base de datos `redly` de MongoDB Atlas, de la que `.github/workflows/backup.yml`
+hace una copia cifrada cada noche mientras exista.

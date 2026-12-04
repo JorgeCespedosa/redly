@@ -1,0 +1,62 @@
+<div class="cabecera-pagina">
+  <div>
+    <h1>Clasificación</h1>
+    @if (tabla(); as t) { <p class="subtitulo">{{ t.competicion }} · Temporada {{ t.temporada }}</p> }
+  </div>
+</div>
+
+<nav class="segmentos competiciones" aria-label="Elegir competición">
+  @for (c of competiciones; track c.clave) {
+    <a class="segmento" [class.activo]="c.clave === comp()" [routerLink]="['/clasificacion', c.clave]">{{ c.nombre }}</a>
+  }
+</nav>
+
+@if (cargando()) { <p class="cargando">Cargando clasificación…</p> }
+@if (error()) {
+  <div class="tarjeta"><p class="error">{{ error() }}</p><button type="button" (click)="cargar()">Volver a probar</button></div>
+}
+
+@if (tabla(); as t) {
+  @for (tb of t.tablas; track tb.nombre) {
+    <section class="tarjeta tabla-contenedor">
+      @if (t.tablas.length > 1) { <h2>{{ tb.nombre }}</h2> }
+      <table>
+        <thead>
+          <tr>
+            <th class="pos" scope="col"><span class="visualmente-oculto">Posición</span>#</th>
+            <th class="eq" scope="col">Equipo</th>
+            <th scope="col" title="Partidos jugados">PJ</th>
+            <th class="opcional" scope="col" title="Ganados">G</th>
+            <th class="opcional" scope="col" title="Empatados">E</th>
+            <th class="opcional" scope="col" title="Perdidos">P</th>
+            <th class="opcional" scope="col" title="Goles a favor y en contra">Goles</th>
+            <th class="dg" scope="col" title="Diferencia de goles">DG</th>
+            <th class="pts" scope="col" title="Puntos">Pts</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of tb.filas; track f.equipo.id ?? f.posicion) {
+            <tr [attr.data-zona]="tipoZona(f.zona)">
+              <td class="pos">{{ f.posicion }}</td>
+              <td class="eq"><span class="eq-celda"><app-escudo [equipo]="f.equipo" /><span class="eq-nombre">{{ f.equipo.nombre }}</span></span></td>
+              <td>{{ f.jugados }}</td>
+              <td class="opcional">{{ f.ganados }}</td>
+              <td class="opcional">{{ f.empatados }}</td>
+              <td class="opcional">{{ f.perdidos }}</td>
+              <td class="opcional">{{ f.favor }}:{{ f.contra }}</td>
+              <td class="dg">{{ diferencia(f) }}</td>
+              <td class="pts">{{ f.puntos }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  @if (leyenda().length) {
+    <ul class="leyenda">
+      @for (z of leyenda(); track z.clave) { <li><span class="muestra" [attr.data-zona]="z.clave"></span>{{ z.nombre }}</li> }
+    </ul>
+  }
+  <p class="actualizado">Actualizado {{ hace(t.actualizado) }}</p>
+}

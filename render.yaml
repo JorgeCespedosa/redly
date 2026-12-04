@@ -1,12 +1,11 @@
-# Redly: pedidos, etiquetas y hojas de entrega.
-# Un único servicio: Express sirve la API (/api) y la web Angular compilada.
-# Es el mismo servicio que tenía la antigua newsletter, con sus dominios (redly.es y www.redly.es,
-# añadidos a mano en Settings > Custom Domains) y su base de datos.
+# Redly: fútbol en directo (resultados, partidos del día, fichas de partido y clasificaciones).
+# Un único servicio: Express sirve la API (/api/futbol) y la web Angular compilada.
+# Dominios redly.es y www.redly.es, añadidos a mano en Settings > Custom Domains.
 services:
   - type: web
     name: redly
     runtime: node
-    plan: free # se duerme sin visitas: la primera apertura del día tarda ~50 s
+    plan: free # se duerme sin visitas: la primera apertura tarda ~50 s
     region: frankfurt
     buildCommand: npm run build
     startCommand: npm start
@@ -14,11 +13,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
-      - key: MONGO_URI # MongoDB Atlas (la misma de la newsletter); la base es "redly"
+      - key: RAPIDAPI_KEY # clave de RapidAPI (suscripción a FootApi); se pega a mano en Render
         sync: false
-      - key: JWT_SECRET
-        generateValue: true
-      - key: EMPRESA_ID
-        value: gil
-      - key: RAPIDAPI_KEY # buscador de paquetes (Track.Global en RapidAPI); se pega a mano en Render
-        sync: false
+      - key: FUTBOL_MAX_AL_DIA # consultas a FootApi al día: 45 con el plan gratis (50/día); 14000 con el Pro
+        value: "45"

@@ -1,0 +1,57 @@
+<div class="cabecera-pagina">
+  <div>
+    <h1>{{ esHoy() ? 'Partidos de hoy' : 'Partidos' }}</h1>
+    <p class="subtitulo">{{ fechaLarga(fecha()) }}</p>
+  </div>
+  @if (enDirecto().length) {
+    <span class="en-directo"><span class="punto" aria-hidden="true"></span>{{ enDirecto().length }} en directo</span>
+  }
+</div>
+
+<nav class="segmentos dias" aria-label="Elegir día">
+  @for (d of dias(); track d.fecha) {
+    <button type="button" class="segmento" [class.activo]="d.fecha === fecha()" (click)="elegirDia(d.fecha)">{{ d.texto }}</button>
+  }
+</nav>
+
+@if (esHoy() && enDirecto().length) {
+  <div class="filtro">
+    <button type="button" class="boton-texto" [class.activo]="filtro() === 'todos'" (click)="filtro.set('todos')">Todos</button>
+    <button type="button" class="boton-texto" [class.activo]="filtro() === 'directo'" (click)="filtro.set('directo')">Solo en directo</button>
+  </div>
+}
+
+@if (cargando()) {
+  @for (i of [1, 2, 3]; track i) {
+    <div class="tarjeta esqueleto" aria-hidden="true">
+      <div class="linea corta"></div><div class="linea"></div><div class="linea"></div>
+    </div>
+  }
+  <p class="visualmente-oculto" aria-live="polite">Cargando partidos…</p>
+}
+
+@if (error()) {
+  <div class="tarjeta aviso-error">
+    <p class="error">{{ error() }}</p>
+    <button type="button" (click)="cargar()">Volver a probar</button>
+  </div>
+}
+
+@if (jornada(); as j) {
+  @for (g of grupos(); track g.competicion.id ?? g.competicion.nombre) {
+    <section class="tarjeta competicion">
+      <h2>
+        {{ g.competicion.nombre }}
+        @if (g.competicion.pais) { <span class="pais">{{ g.competicion.pais }}</span> }
+      </h2>
+      @for (p of g.partidos; track p.id) {
+        <app-fila-partido [p]="p" [ahora]="ahora()" />
+      }
+    </section>
+  } @empty {
+    <p class="vacio">{{ filtro() === 'directo' ? 'Ahora mismo no hay partidos en directo.' : 'No hay partidos destacados este día.' }}</p>
+  }
+  <p class="actualizado">
+    Actualizado {{ hace(j.actualizado) }}@if (j.datosViejos) { · se mostrará la información nueva en cuanto esté disponible }
+  </p>
+}
