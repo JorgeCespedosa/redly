@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { CabeceraPublica, EMAIL_VENTAS, MAILTO_VENTAS } from '../../shared/cabecera-publica';
 import { CodigoBarras } from '../../shared/codigo-barras';
 import { PieLegal } from '../../shared/pie-legal';
@@ -7,11 +8,19 @@ import { PieLegal } from '../../shared/pie-legal';
 /** Página pública de Redly: qué es, para quién y cómo funciona. */
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, CabeceraPublica, CodigoBarras, PieLegal],
+  imports: [FormsModule, RouterLink, CabeceraPublica, CodigoBarras, PieLegal],
   templateUrl: './landing.html',
   styleUrl: './landing.css',
 })
 export class Landing {
+  private router = inject(Router);
+  numeroPaquete = '';
+
+  buscarPaquete() {
+    const n = this.numeroPaquete.replace(/\s+/g, '');
+    if (n) this.router.navigate(['/buscar'], { queryParams: { n } });
+  }
+
   mailtoVentas = MAILTO_VENTAS;
   emailVentas = EMAIL_VENTAS;
   anio = new Date().getFullYear();

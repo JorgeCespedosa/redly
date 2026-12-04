@@ -94,3 +94,15 @@ Dónde se usa:
 - Eliminar un pedido (botón en su ficha o al editarlo) es recuperable: se marca
   `eliminado: true` y deja de verse en la app, pero sigue en la base de datos. Para
   recuperarlo, poner `eliminado: false` en ese documento de la colección `pedidos`.
+
+## Buscador de paquetes (`/buscar`)
+
+Página pública para buscar un envío de cualquier agencia por su número de seguimiento.
+Usa la API [Track.Global](https://rapidapi.com/trackglobal/api/track-global) de RapidAPI
+(`GET /search?track=NÚMERO`), que detecta la agencia sola.
+
+- La clave va en Render → Environment → `RAPIDAPI_KEY`. Solo la usa el servidor; el navegador
+  nunca la ve. Sin clave, la página dice que el buscador aún no está activado.
+- Para no gastar el plan gratuito: cada número se guarda 15 minutos, cada persona puede hacer
+  6 búsquedas cada 10 minutos y hay un tope diario (`PAQUETES_MAX_AL_DIA`, 10 por defecto).
+- La API tarda unos 12 segundos por consulta; la página lo avisa.

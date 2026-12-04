@@ -6,6 +6,7 @@ export const routes: Routes = [
   // Públicas
   { path: '', pathMatch: 'full', loadComponent: () => import('./pages/landing/landing').then((m) => m.Landing) },
   { path: 'seguimiento', loadComponent: () => import('./pages/seguimiento/seguimiento').then((m) => m.Seguimiento) },
+  { path: 'buscar', loadComponent: () => import('./pages/buscar/buscar').then((m) => m.Buscar) },
   { path: 'entrar', canActivate: [soloInvitados], loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
   ...(['aviso-legal', 'privacidad', 'cookies'] as const).map((tipo) => ({
     path: tipo, data: { tipo }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal),
@@ -34,5 +35,5 @@ export const routes: Routes = [
 export const esRutaPublica = (url: string) => {
   const ruta = url.split(/[?#]/)[0];
   return ruta === '/' || ruta === ''
-    || ['/seguimiento', '/entrar', '/aviso-legal', '/privacidad', '/cookies'].some((p) => ruta.startsWith(p));
+    || ['/seguimiento', '/buscar', '/entrar', '/aviso-legal', '/privacidad', '/cookies'].some((p) => ruta.startsWith(p));
 };

@@ -20,3 +20,5 @@ services:
         generateValue: true
       - key: EMPRESA_ID
         value: gil
+      - key: RAPIDAPI_KEY # buscador de paquetes (Track.Global en RapidAPI); se pega a mano en Render
+        sync: false

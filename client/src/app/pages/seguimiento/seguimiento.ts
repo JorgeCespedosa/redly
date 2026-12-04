@@ -1,5 +1,5 @@
 import { Component, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService, SeguimientoPublico } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
 import { CabeceraPublica } from '../../shared/cabecera-publica';
@@ -13,7 +13,7 @@ import { Lector, avisar } from '../../shared/lector';
  */
 @Component({
   selector: 'app-seguimiento',
-  imports: [CabeceraPublica, Lector, PieLegal],
+  imports: [CabeceraPublica, Lector, PieLegal, RouterLink],
   template: `
     <app-cabecera-publica />
     <main class="contenedor">
@@ -25,7 +25,13 @@ import { Lector, avisar } from '../../shared/lector';
       </section>
 
       @if (buscando()) { <p class="cargando">Buscando…</p> }
-      @if (error()) { <p class="error">{{ error() }}</p> }
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+        @if (ultimo()) {
+          <p class="ayuda">¿Es el número de seguimiento de una agencia (SEUR, Correos, GLS…)?
+            <a routerLink="/buscar" [queryParams]="{ n: ultimo() }">Búscalo en el buscador de paquetes</a>.</p>
+        }
+      }
 
       @if (resultado(); as r) {
         <section class="tarjeta resultado" aria-live="polite">
@@ -70,6 +76,7 @@ export class Seguimiento {
   fechaHora = fechaHora;
 
   resultado = signal<SeguimientoPublico | null>(null);
+  ultimo = signal(''); // último código buscado, para ofrecer el buscador de paquetes si no es de Redly
   buscando = signal(false);
   error = signal('');
 
@@ -109,6 +116,7 @@ export class Seguimiento {
     this.buscando.set(true);
     this.error.set('');
     this.resultado.set(null);
+    this.ultimo.set(limpio);
     // La dirección se puede compartir: /seguimiento?c=CÓDIGO
     this.router.navigate([], { queryParams: { c: limpio }, replaceUrl: true });
     try {

@@ -93,3 +93,10 @@ h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.05; letter-spacing: -
 }
 .enlaces-legales { margin-left: auto; }
 @media (max-width: 600px) { .enlaces-legales { margin-left: 0; width: 100%; } }
+
+/* Buscador de paquetes en la portada */
+.buscar-paquete { margin-top: 32px; padding: 18px; background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; max-width: 34em; }
+.buscar-paquete label { margin: 0 0 10px; font-weight: 650; }
+.fila-buscar { display: flex; gap: 8px; }
+.fila-buscar input { flex: 1; min-width: 0; text-transform: uppercase; }
+.fila-buscar input::placeholder { text-transform: none; }

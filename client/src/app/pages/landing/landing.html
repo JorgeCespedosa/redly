@@ -14,6 +14,15 @@
           <a class="boton principal grande" [href]="mailtoVentas">Contactar con ventas</a>
           <a class="boton grande" href="#como-funciona">Ver cómo funciona</a>
         </div>
+
+        <form class="buscar-paquete" (ngSubmit)="buscarPaquete()">
+          <label for="paquete">¿Esperas un paquete? Búscalo con su número de seguimiento</label>
+          <div class="fila-buscar">
+            <input id="paquete" name="paquete" [(ngModel)]="numeroPaquete" autocomplete="off" autocapitalize="characters"
+                   spellcheck="false" placeholder="SEUR, Correos, GLS, DHL…" />
+            <button type="submit" [disabled]="!numeroPaquete.trim()">Buscar</button>
+          </div>
+        </form>
       </div>
 
       <!-- Etiqueta de ejemplo: es la misma que imprime la app -->

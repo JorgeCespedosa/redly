@@ -30,6 +30,20 @@ export interface SeguimientoPublico {
   entregadoEn: string | null;
 }
 
+/** Resultado del buscador de paquetes de cualquier agencia (Track.Global). */
+export interface Paquete {
+  numero: string;
+  encontrado: boolean;
+  estado: 'entregado' | 'en_transito' | 'sin_datos';
+  agencias: string[];
+  origen: string | null;
+  destino: string | null;
+  dias: number | null;
+  eventos: { fecha: string | null; descripcion: string; lugar: string; agencia: string | null }[];
+  consultadoEn: string;
+  deCache?: boolean;
+}
+
 export interface FiltroPedidos {
   desde?: string;
   hasta?: string;
@@ -70,6 +84,9 @@ export class ApiService {
   }
   editarPedido(id: string, datos: DatosPedido) {
     return firstValueFrom(this.http.put<Pedido>(`/api/pedidos/${id}`, datos));
+  }
+  buscarPaquete(numero: string) {
+    return firstValueFrom(this.http.get<Paquete>(`/api/paquetes/${encodeURIComponent(numero)}`));
   }
   seguimiento(codigo: string) {
     return firstValueFrom(this.http.get<SeguimientoPublico>(`/api/seguimiento/${encodeURIComponent(codigo)}`));
