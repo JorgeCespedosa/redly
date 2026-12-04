@@ -46,10 +46,7 @@
 @if (jornada(); as j) {
   @for (g of grupos(); track g.competicion.id ?? g.competicion.nombre) {
     <section class="tarjeta competicion">
-      <h2>
-        {{ g.competicion.nombre }}
-        @if (g.competicion.pais) { <span class="pais">{{ g.competicion.pais }}</span> }
-      </h2>
+      <h2>{{ g.competicion.nombre }}</h2>
       @for (p of g.partidos; track p.id) {
         <app-fila-partido [p]="p" [ahora]="ahora()" />
       }
