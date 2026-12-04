@@ -188,7 +188,9 @@ router.get('/partidos', async (req, res) => {
   const futuro = fecha > hoy;
   const ttl = pasado ? 6 * 3600 : futuro ? 3600 : 300;
   const r = await obtener(`/api/category/${PAISES[pais]}/matches/${d}/${m}/${y}`, ttl);
-  const lista = (r.datos?.events ?? []).map(partido);
+  // FootApi puede incluir partidos del día anterior o siguiente según el huso horario: solo los de este día en España.
+  const diaMadrid = (ms) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date(ms));
+  const lista = (r.datos?.events ?? []).map(partido).filter((p) => !p.inicio || diaMadrid(p.inicio) === fecha);
   const grupos = new Map();
   for (const p of lista) {
     const clave = p.competicion.id ?? p.competicion.nombre;

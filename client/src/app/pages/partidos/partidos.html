@@ -23,7 +23,7 @@
       </nav>
       @if (esHoy()) {
         <button type="button" class="chip chip-directo" [class.activo]="soloDirecto()" (click)="alternarDirecto()" [attr.aria-pressed]="soloDirecto()">
-          <span class="directo">{{ enDirecto().length }}</span> En directo
+          @if (enDirecto().length) { <span class="directo">{{ enDirecto().length }}</span> } En directo
         </button>
       }
     </div>
