@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ApiService, Jornada, PartidoResumen } from '../../core/api.service';
+import { ApiService, Jornada, PAISES, PartidoResumen } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
 import { FilaPartido } from '../../shared/fila-partido';
 import { fechaCorta, fechaLarga, hace, hoy, sumarDias } from '../../shared/formato';
@@ -18,6 +18,8 @@ export class Partidos implements OnInit, OnDestroy {
   private router = inject(Router);
 
   fecha = signal(hoy());
+  pais = signal('espana');
+  paises = PAISES;
   jornada = signal<Jornada | null>(null);
   cargando = signal(true);
   error = signal('');
@@ -52,6 +54,8 @@ export class Partidos implements OnInit, OnDestroy {
   ngOnInit() {
     const f = this.ruta.snapshot.queryParamMap.get('fecha');
     if (f && /^\d{4}-\d{2}-\d{2}$/.test(f)) this.fecha.set(f);
+    const p = this.ruta.snapshot.queryParamMap.get('pais');
+    if (p && PAISES.some((x) => x.clave === p)) this.pais.set(p);
     this.cargar();
     // El minuto avanza solo; los datos se piden de nuevo cada minuto si hay partidos hoy.
     this.reloj = setInterval(() => this.ahora.set(Date.now()), 30_000);
@@ -69,8 +73,23 @@ export class Partidos implements OnInit, OnDestroy {
     if (fecha === this.fecha()) return;
     this.fecha.set(fecha);
     this.filtro.set('todos');
-    this.router.navigate([], { queryParams: { fecha: fecha === hoy() ? null : fecha }, replaceUrl: true });
+    this.actualizarUrl();
     this.cargar();
+  }
+
+  elegirPais(pais: string) {
+    if (pais === this.pais()) return;
+    this.pais.set(pais);
+    this.filtro.set('todos');
+    this.actualizarUrl();
+    this.cargar();
+  }
+
+  private actualizarUrl() {
+    this.router.navigate([], {
+      queryParams: { fecha: this.fecha() === hoy() ? null : this.fecha(), pais: this.pais() === 'espana' ? null : this.pais() },
+      replaceUrl: true,
+    });
   }
 
   async cargar(silencioso = false) {
@@ -80,9 +99,11 @@ export class Partidos implements OnInit, OnDestroy {
     }
     this.error.set('');
     const pedida = this.fecha();
+    const pais = this.pais();
     try {
-      const j = await this.api.partidos(pedida);
-      if (pedida === this.fecha()) this.jornada.set(j); // por si se cambió de día mientras cargaba
+      const j = await this.api.partidos(pedida, pais);
+      // por si se cambió de día o de país mientras cargaba
+      if (pedida === this.fecha() && pais === this.pais()) this.jornada.set(j);
     } catch (e) {
       if (!silencioso || !this.jornada()) this.error.set(mensajeError(e));
     } finally {

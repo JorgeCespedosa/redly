@@ -9,7 +9,7 @@ que usa la misma estructura de datos que SofaScore.
 
 - `server/`: Node + Express. Hace de intermediario con FootApi (la clave nunca llega al
   navegador), traduce los datos a un formato propio en español y los guarda en memoria.
-- `client/`: Angular (componentes standalone). Pantallas: `/` (partidos por día),
+- `client/`: Angular (componentes standalone). Pantallas: `/` (partidos por día y país),
   `/partido/:id`, `/clasificacion/:competición` y páginas legales.
 
 ## Cupo de la API
@@ -17,7 +17,8 @@ que usa la misma estructura de datos que SofaScore.
 FootApi gratis (Basic) da **50 consultas al día**; Pro (9,99 $/mes) da 15.000 al día.
 Para que alcance, el servidor:
 
-- guarda cada respuesta en memoria: partidos de hoy 3 min, partido en juego 2 min,
+- pide los partidos de un día por país (España, Europa, Inglaterra, Italia, Alemania, Francia): una consulta por país y día;
+- guarda cada respuesta en memoria: partidos de hoy 5 min, partido en juego 2 min,
   partidos terminados y días pasados varias horas, clasificaciones 1 hora;
 - alarga esos tiempos cuando queda poco cupo del día;
 - no pasa de `FUTBOL_MAX_AL_DIA` consultas al día (45 por defecto) y, si se agota,

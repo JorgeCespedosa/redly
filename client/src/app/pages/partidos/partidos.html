@@ -8,6 +8,12 @@
   }
 </div>
 
+<nav class="paises" aria-label="Elegir país">
+  @for (p of paises; track p.clave) {
+    <button type="button" class="pais" [class.activo]="p.clave === pais()" (click)="elegirPais(p.clave)">{{ p.nombre }}</button>
+  }
+</nav>
+
 <nav class="segmentos dias" aria-label="Elegir día">
   @for (d of dias(); track d.fecha) {
     <button type="button" class="segmento" [class.activo]="d.fecha === fecha()" (click)="elegirDia(d.fecha)">{{ d.texto }}</button>
@@ -49,7 +55,7 @@
       }
     </section>
   } @empty {
-    <p class="vacio">{{ filtro() === 'directo' ? 'Ahora mismo no hay partidos en directo.' : 'No hay partidos destacados este día.' }}</p>
+    <p class="vacio">{{ filtro() === 'directo' ? 'Ahora mismo no hay partidos en directo.' : 'No hay partidos este día. Prueba con otro día u otro país.' }}</p>
   }
   <p class="actualizado">
     Actualizado {{ hace(j.actualizado) }}@if (j.datosViejos) { · se mostrará la información nueva en cuanto esté disponible }

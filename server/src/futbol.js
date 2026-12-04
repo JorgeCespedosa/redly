@@ -166,15 +166,27 @@ const enviar = (res, r, datos) => res.json({ ...datos, actualizado: new Date(r.h
 
 // ---------- Rutas ----------
 
-// Partidos de un día (?fecha=AAAA-MM-DD, por defecto hoy), agrupados por competición.
+// Países (categorías de FootApi/SofaScore). «Europa» son las competiciones de clubes de la UEFA.
+const PAISES = {
+  espana: 32,
+  europa: 1465,
+  inglaterra: 1,
+  italia: 31,
+  alemania: 30,
+  francia: 7,
+};
+
+// Partidos de un día y un país (?fecha=AAAA-MM-DD&pais=espana), agrupados por competición.
+// Una sola consulta a FootApi por país y día.
 router.get('/partidos', async (req, res) => {
   const hoy = new Date().toISOString().slice(0, 10);
   const fecha = fechaValida(req.query.fecha) ? req.query.fecha : hoy;
+  const pais = PAISES[req.query.pais] ? req.query.pais : 'espana';
   const [y, m, d] = fecha.split('-').map(Number);
   const pasado = fecha < hoy;
   const futuro = fecha > hoy;
-  const ttl = pasado ? 6 * 3600 : futuro ? 3600 : 180;
-  const r = await obtener(`/api/matches/top/${d}/${m}/${y}`, ttl);
+  const ttl = pasado ? 6 * 3600 : futuro ? 3600 : 300;
+  const r = await obtener(`/api/category/${PAISES[pais]}/matches/${d}/${m}/${y}`, ttl);
   const lista = (r.datos?.events ?? []).map(partido);
   const grupos = new Map();
   for (const p of lista) {
@@ -186,7 +198,7 @@ router.get('/partidos', async (req, res) => {
     .map((g) => ({ ...g, partidos: g.partidos.sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0)) }))
     .sort((a, b) => ordenCompeticion(a.competicion.id) - ordenCompeticion(b.competicion.id)
       || a.competicion.nombre.localeCompare(b.competicion.nombre));
-  enviar(res, r, { fecha, enVivo: enVivo(lista), total: lista.length, competiciones });
+  enviar(res, r, { fecha, pais, enVivo: enVivo(lista), total: lista.length, competiciones });
 });
 
 // Ficha de un partido: datos + goles, tarjetas y cambios.
@@ -244,43 +256,6 @@ router.get('/competiciones', (req, res) => {
 });
 
 router.get('/cupo', (req, res) => res.json(estadoCupo()));
-
-// TEMPORAL: para ver qué estructura devuelve FootApi en las rutas de partidos por día.
-// Solo devuelve nombres de campos y recuentos, y se guarda 1 hora (como mucho 3 consultas por hora).
-let diagnostico = null;
-router.get('/diagnostico', async (req, res) => {
-  if (diagnostico && Date.now() - diagnostico.hora < 3600_000) return res.json(diagnostico);
-  const d = new Date();
-  const [dd, mm, yy] = [d.getUTCDate(), d.getUTCMonth() + 1, d.getUTCFullYear()];
-  const iso = d.toISOString().slice(0, 10);
-  const rutas = [`/api/main-events/${iso}/extended`, `/api/category/32/matches/${dd}/${mm}/${yy}`];
-  const config = require('./config');
-  const resultado = [];
-  for (const ruta of rutas) {
-    try {
-      const r = await fetch(`https://${config.footapiHost}${ruta}`, {
-        headers: { 'X-RapidAPI-Key': config.rapidapiKey, 'X-RapidAPI-Host': config.footapiHost },
-        signal: AbortSignal.timeout(15_000),
-      });
-      const texto = await r.text();
-      let cuerpo = null;
-      try { cuerpo = JSON.parse(texto); } catch { /* no es JSON */ }
-      const eventos = Array.isArray(cuerpo?.events) ? cuerpo.events : null;
-      resultado.push({
-        ruta, estado: r.status, bytes: texto.length,
-        claves: cuerpo && typeof cuerpo === 'object' ? Object.keys(cuerpo) : null,
-        eventos: eventos?.length ?? null,
-        clavesEvento: eventos?.[0] ? Object.keys(eventos[0]) : null,
-        ejemplo: eventos?.[0] ? `${eventos[0].tournament?.uniqueTournament?.name} · ${eventos[0].homeTeam?.name} - ${eventos[0].awayTeam?.name} · ${eventos[0].status?.type}` : null,
-        inicioTexto: cuerpo ? null : texto.slice(0, 120),
-      });
-    } catch (err) {
-      resultado.push({ ruta, error: `${err.name}: ${err.message}` });
-    }
-  }
-  diagnostico = { hora: Date.now(), resultado };
-  res.json(diagnostico);
-});
 
 module.exports = router;
 module.exports.partido = partido;

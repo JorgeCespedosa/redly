@@ -90,6 +90,15 @@ export interface TablaClasificacion extends Respuesta {
   tablas: { nombre: string; filas: FilaClasificacion[] }[];
 }
 
+export const PAISES = [
+  { clave: 'espana', nombre: 'España' },
+  { clave: 'europa', nombre: 'Europa' },
+  { clave: 'inglaterra', nombre: 'Inglaterra' },
+  { clave: 'italia', nombre: 'Italia' },
+  { clave: 'alemania', nombre: 'Alemania' },
+  { clave: 'francia', nombre: 'Francia' },
+];
+
 export const COMPETICIONES = [
   { clave: 'laliga', nombre: 'LaLiga' },
   { clave: 'champions', nombre: 'Champions' },
@@ -105,8 +114,8 @@ export class ApiService {
   private http = inject(HttpClient);
   private get = <T>(url: string) => firstValueFrom(this.http.get<T>(url));
 
-  partidos(fecha: string) {
-    return this.get<Jornada>(`/api/futbol/partidos?fecha=${fecha}`);
+  partidos(fecha: string, pais: string) {
+    return this.get<Jornada>(`/api/futbol/partidos?fecha=${fecha}&pais=${pais}`);
   }
   partido(id: number) {
     return this.get<FichaPartido>(`/api/futbol/partido/${id}`);

@@ -7,6 +7,14 @@
 @keyframes latido { 50% { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .punto { animation: none; } }
 
+/* País: pestañas de texto con subrayado rojo, como el menú */
+.paises { display: flex; gap: 2px 4px; flex-wrap: wrap; margin: -4px 0 12px; border-bottom: 1px solid var(--linea); }
+.pais { min-height: 44px; padding: 0 10px; border: 0; border-radius: 0; background: none; color: var(--suave); font-weight: 700;
+  position: relative; }
+.pais:hover { background: none; color: var(--tinta); }
+.pais.activo { color: var(--tinta); }
+.pais.activo::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; border-radius: 2px; background: var(--rojo); }
+
 .dias { margin-bottom: 14px; }
 .dias .segmento { min-width: 64px; }
 
