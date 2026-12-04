@@ -10,7 +10,7 @@ import { Insignia } from '../../shared/insignia';
 import { diaDe, etiquetaDia, fechaLarga, hace, haEmpezado, hora, hoy, marcadorEstado, sumarDias } from '../../shared/formato';
 
 // Competiciones que se destacan y con qué clasificación enlazan (id de FootApi -> clave).
-const CLAVE_COMPETICION: Record<number, string> = { 8: 'laliga', 7: 'champions', 54: 'hypermotion', 17: 'premier', 23: 'seriea', 35: 'bundesliga', 34: 'ligue1' };
+const CLAVE_COMPETICION: Record<number, string> = { 8: 'laliga', 329: 'copa', 7: 'champions', 54: 'hypermotion', 17: 'premier', 23: 'seriea', 35: 'bundesliga', 34: 'ligue1' };
 const DESTACABLES = [8, 7, 329, 679, 54, 17, 23, 35, 34];
 
 /** Portada: partidos de un día y un país, con el partido destacado arriba. */

@@ -10,9 +10,17 @@
   <app-insignia [id]="actual()?.id ?? null" [nombre]="actual()?.nombre ?? ''" />
   <div>
     <h1>{{ tabla()?.competicion ?? actual()?.nombre }}</h1>
-    <p class="subtitulo">Clasificación@if (tabla(); as t) { · Temporada {{ t.temporada }} }</p>
+    <p class="subtitulo">{{ esCopa() ? 'Eliminatorias' : 'Clasificación' }}@if (tabla()?.temporada || copa()?.temporada; as temp) { · Temporada {{ temp }} }</p>
   </div>
 </header>
+
+@if (copa(); as cp) {
+  <nav class="chips rondas" aria-label="Elegir ronda">
+    @for (r of cp.rondas; track r.indice) {
+      <button type="button" class="chip" [class.activo]="r.indice === cp.ronda" [class.actual]="r.indice === cp.actual" (click)="elegirRonda(r.indice)">{{ r.nombre }}</button>
+    }
+  </nav>
+}
 
 @if (cargando()) { <div class="tarjeta"><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div></div> }
 @if (error()) {
@@ -62,4 +70,21 @@
     </ul>
   }
   <p class="actualizado">Actualizado {{ hace(t.actualizado) }}</p>
+}
+
+@if (copa(); as cp) {
+  @if (!cargando()) {
+    @for (d of dias(); track d.dia) {
+      <section class="tarjeta">
+        <header class="cabecera-bloque">
+          <h2 class="dia-copa">{{ d.titulo }}</h2>
+          @if (d.etiqueta) { <span class="etiqueta-dia" [class.es-hoy]="d.etiqueta === 'Hoy'">{{ d.etiqueta }}</span> }
+        </header>
+        @for (p of d.partidos; track p.id) { <app-fila-partido [p]="p" [ahora]="ahora()" /> }
+      </section>
+    } @empty {
+      <div class="tarjeta vacio">Todavía no hay partidos de esta ronda.</div>
+    }
+    <p class="actualizado">Actualizado {{ hace(cp.actualizado) }}</p>
+  }
 }

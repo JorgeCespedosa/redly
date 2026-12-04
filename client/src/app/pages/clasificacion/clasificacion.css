@@ -44,3 +44,12 @@ tr[data-zona='descenso'] td.pos { color: var(--rojo); }
   .dg { display: none; }
   .pos { width: 34px; }
 }
+
+/* Copa: rondas y partidos por día */
+.rondas { margin: -4px 0 14px; }
+.rondas .chip { padding-left: 14px; }
+.rondas .chip.actual:not(.activo) { border-color: var(--rojo); }
+.dia-copa::first-letter { text-transform: uppercase; }
+.etiqueta-dia { margin-left: auto; font-family: var(--marcador); font-weight: 800; text-transform: uppercase; font-size: 0.8rem;
+  letter-spacing: 0.06em; padding: 3px 10px; border-radius: 999px; background: var(--noche); color: #fff; }
+.etiqueta-dia.es-hoy { background: var(--rojo); }

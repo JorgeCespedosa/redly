@@ -100,8 +100,20 @@ export const PAISES = [
   { clave: 'francia', nombre: 'Francia' },
 ];
 
-export const COMPETICIONES = [
+export interface RondasCopa extends Respuesta {
+  competicion: string;
+  temporada: string;
+  rondas: { indice: number; nombre: string }[];
+  actual: number;
+  ronda: number;
+  enVivo: boolean;
+  partidos: PartidoResumen[];
+}
+
+// copa: true = eliminatorias (se ve por rondas, no hay tabla).
+export const COMPETICIONES: { clave: string; id: number; nombre: string; copa?: boolean }[] = [
   { clave: 'laliga', id: 8, nombre: 'LaLiga' },
+  { clave: 'copa', id: 329, nombre: 'Copa del Rey', copa: true },
   { clave: 'champions', id: 7, nombre: 'Champions' },
   { clave: 'hypermotion', id: 54, nombre: 'Hypermotion' },
   { clave: 'premier', id: 17, nombre: 'Premier' },
@@ -129,5 +141,8 @@ export class ApiService {
   }
   clasificacion(comp: string) {
     return this.get<TablaClasificacion>(`/api/futbol/clasificacion/${comp}`);
+  }
+  copa(comp: string, ronda?: number) {
+    return this.get<RondasCopa>(`/api/futbol/copa/${comp}${ronda != null ? `?ronda=${ronda}` : ''}`);
   }
 }

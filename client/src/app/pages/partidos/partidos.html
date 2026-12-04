@@ -82,7 +82,7 @@
             <app-insignia [id]="g.competicion.id" [nombre]="g.competicion.nombre" />
             <h2>{{ g.competicion.nombre }}</h2>
             @if (claveCompeticion(g.competicion.id); as clave) {
-              <a class="ver-mas" [routerLink]="['/clasificacion', clave]">Clasificación ›</a>
+              <a class="ver-mas" [routerLink]="['/clasificacion', clave]">{{ clave === 'copa' ? 'Eliminatorias' : 'Clasificación' }} ›</a>
             }
           </header>
           @for (p of g.partidos; track p.id) { <app-fila-partido [p]="p" [ahora]="ahora()" /> }

@@ -257,6 +257,58 @@ router.get('/clasificacion/:comp', async (req, res) => {
   enviar(res, r, { competicion: comp.nombre, temporada: temporada.year || temporada.name || '', tablas });
 });
 
+// Copas (eliminatorias): no tienen tabla, se ven por rondas.
+const COPAS = {
+  copa: { id: 329, nombre: 'Copa del Rey' },
+};
+
+// Nombre de la ronda en español (FootApi lo da en inglés: "Round of 16", "Quarterfinals"…).
+function nombreRonda(r = {}) {
+  const t = `${r.slug || ''} ${r.name || ''}`.toLowerCase();
+  if (/semi/.test(t)) return 'Semifinales';
+  if (/quarter/.test(t)) return 'Cuartos de final';
+  if (/round-of-16|round of 16|1\/8/.test(t)) return 'Octavos de final';
+  if (/round-of-32|round of 32|1\/16/.test(t)) return 'Dieciseisavos';
+  if (/final/.test(t)) return 'Final';
+  if (/preliminary|qualification/.test(t)) return 'Ronda previa';
+  const n = (r.name || '').match(/(\d+)/)?.[1] ?? r.round;
+  return n ? `${n}.ª ronda` : r.name || 'Ronda';
+}
+
+// Partidos de una copa por rondas (?ronda=N; por defecto, la ronda actual).
+router.get('/copa/:comp', async (req, res) => {
+  const comp = COPAS[req.params.comp];
+  if (!comp) throw new ErrorFutbol('Competición no disponible', 404);
+  const temporadas = await obtener(`/api/tournament/${comp.id}/seasons`, 24 * 3600);
+  const temporada = temporadas.datos?.seasons?.[0];
+  if (!temporada) throw new ErrorFutbol('No hay temporada disponible para esta competición', 404);
+
+  const base = `/api/tournament/${comp.id}/season/${temporada.id}`;
+  const rondasR = await obtener(`${base}/rounds`, 6 * 3600);
+  const lista = rondasR.datos?.rounds ?? [];
+  const rondas = lista.map((r, i) => ({ indice: i, numero: r.round, slug: r.slug || null, nombre: nombreRonda(r) }));
+  if (!rondas.length) throw new ErrorFutbol('Todavía no hay rondas de esta competición', 404);
+
+  const act = rondasR.datos?.currentRound;
+  const actual = Math.max(0, rondas.findIndex((r) => r.numero === act?.round && (!act?.slug || r.slug === act.slug)));
+  const pedida = Number(req.query.ronda);
+  const ronda = Number.isInteger(pedida) && rondas[pedida] ? rondas[pedida] : rondas[actual];
+
+  const ruta = ronda.slug ? `${base}/matches/round/${ronda.numero}/slug/${ronda.slug}` : `${base}/matches/round/${ronda.numero}`;
+  // Ronda ya jugada: cambia poco. Ronda actual: se refresca más a menudo.
+  const r = await obtener(ruta, ronda.indice < actual ? 6 * 3600 : 600);
+  const partidos = (r.datos?.events ?? []).map(partido).sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0));
+  enviar(res, r, {
+    competicion: comp.nombre,
+    temporada: temporada.year || temporada.name || '',
+    rondas: rondas.map(({ indice, nombre }) => ({ indice, nombre })),
+    actual,
+    ronda: ronda.indice,
+    enVivo: enVivo(partidos),
+    partidos,
+  });
+});
+
 router.get('/competiciones', (req, res) => {
   res.json(Object.entries(COMPETICIONES).map(([clave, c]) => ({ clave, nombre: c.nombre })));
 });
