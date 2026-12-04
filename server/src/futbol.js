@@ -252,7 +252,8 @@ router.get('/diagnostico', async (req, res) => {
   if (diagnostico && Date.now() - diagnostico.hora < 3600_000) return res.json(diagnostico);
   const d = new Date();
   const [dd, mm, yy] = [d.getUTCDate(), d.getUTCMonth() + 1, d.getUTCFullYear()];
-  const rutas = [`/api/matches/top/${dd}/${mm}/${yy}`, '/api/matches/live', `/api/matches/${dd}/${mm}/${yy}`];
+  const iso = d.toISOString().slice(0, 10);
+  const rutas = [`/api/main-events/${iso}/extended`, `/api/category/32/matches/${dd}/${mm}/${yy}`];
   const config = require('./config');
   const resultado = [];
   for (const ruta of rutas) {
