@@ -1,0 +1,63 @@
+<section class="portada">
+  <h1>La porra de fútbol<br />con tus amigos</h1>
+  <p class="lema">Crea un grupo, pásalo por WhatsApp y pronosticad cada jornada. <strong>3 puntos</strong> por resultado exacto, <strong>1</strong> por acertar quién gana. Gratis y sin registrarse.</p>
+</section>
+
+@if (sesiones.lista().length) {
+  <section class="tarjeta">
+    <div class="cabecera-bloque"><h2>Tus porras</h2></div>
+    <ul class="mis-porras">
+      @for (s of sesiones.lista(); track s.codigo) {
+        <li>
+          <a [routerLink]="['/p', s.codigo]">
+            <span class="nombre">{{ s.nombre }}</span>
+            <span class="detalle">{{ s.competicion }} · juegas como {{ s.apodo }}</span>
+            <span class="flecha" aria-hidden="true">›</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<div class="dos">
+  <section class="tarjeta relleno">
+    <h2>Crear una porra</h2>
+    <form (ngSubmit)="crear()" #f="ngForm">
+      <label>
+        Nombre del grupo
+        <input name="nombre" [(ngModel)]="nombre" required minlength="3" maxlength="40" placeholder="Los del bar" autocomplete="off" />
+      </label>
+      <label>
+        Competición
+        <select name="competicion" [(ngModel)]="competicion">
+          @for (c of competiciones(); track c.codigo) {
+            <option [value]="c.codigo">{{ c.nombre }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Tu apodo
+        <input name="apodo" [(ngModel)]="apodo" required minlength="2" maxlength="20" placeholder="Jorge" autocomplete="nickname" />
+      </label>
+      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      <button type="submit" class="principal" [disabled]="f.invalid || creando()">
+        {{ creando() ? 'Creando…' : 'Crear porra' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="tarjeta relleno">
+    <h2>¿Te han invitado?</h2>
+    <p class="ayuda">Abre el enlace que te han pasado o escribe aquí el código del grupo.</p>
+    <form (ngSubmit)="entrar()">
+      <label>
+        Código del grupo
+        <input name="codigo" [(ngModel)]="codigo" required maxlength="80" placeholder="AB3K9Q" autocomplete="off"
+          autocapitalize="characters" spellcheck="false" />
+      </label>
+      @if (errorCodigo()) { <p class="error" role="alert">{{ errorCodigo() }}</p> }
+      <button type="submit" [disabled]="!codigo.trim()">Entrar</button>
+    </form>
+  </section>
+</div>

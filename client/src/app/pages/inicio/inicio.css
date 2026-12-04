@@ -1,0 +1,29 @@
+:host { display: block; max-width: 880px; margin: 0 auto; }
+
+.portada { padding: 18px 2px 8px; }
+.portada h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); margin: 0 0 10px; }
+.lema { font-size: 1.08rem; color: #3a3f4a; max-width: 600px; margin: 0 0 22px; }
+
+.mis-porras { list-style: none; margin: 0; padding: 0; }
+.mis-porras li + li { border-top: 1px solid var(--linea); }
+.mis-porras a { display: grid; grid-template-columns: 1fr auto; padding: 12px 14px; text-decoration: none; }
+.mis-porras a:hover { background: var(--hover); }
+.mis-porras .nombre { font-weight: 750; }
+.mis-porras .detalle { grid-row: 2; color: var(--suave); font-size: 0.88rem; }
+.mis-porras .flecha { grid-row: 1 / 3; grid-column: 2; align-self: center; font-size: 1.6rem; color: var(--suave); }
+
+.dos { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; align-items: start; }
+@media (max-width: 720px) { .dos { grid-template-columns: 1fr; } }
+.dos .tarjeta { margin-bottom: 0; }
+
+form { display: grid; gap: 14px; }
+label { display: grid; gap: 6px; font-weight: 700; font-size: 0.92rem; }
+input, select {
+  font: inherit; font-weight: 400; min-height: 46px; padding: 0 14px;
+  border: 1px solid var(--borde); border-radius: 10px; background: var(--papel); color: var(--tinta);
+}
+input:focus, select:focus { outline: 3px solid rgba(204, 10, 30, 0.25); border-color: var(--rojo); }
+.ayuda { color: var(--suave); margin: -4px 0 14px; }
+.error { margin: 0; }
+button.principal { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+button.principal:hover:not(:disabled) { background: #a90818; }

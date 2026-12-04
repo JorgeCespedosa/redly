@@ -15,10 +15,10 @@
       </dl>
 
       <h2>Qué es esta web</h2>
-      <p>Redly es una web gratuita de información de fútbol: resultados en directo, partidos del día, fichas de partido con goles, tarjetas, estadísticas y alineaciones, y clasificaciones de varias competiciones.</p>
+      <p>Redly es una web gratuita para jugar porras de fútbol entre amigos: cada grupo pronostica los resultados de una competición y suma puntos según sus aciertos. Es un juego sin dinero: no se apuesta ni se reparten premios a través de la web.</p>
 
       <h2>Origen de los datos</h2>
-      <p>Los datos de partidos, equipos y clasificaciones proceden de un proveedor externo (FootApi, a través de RapidAPI). Redly no es una web oficial de ninguna liga, club ni competición, y no tiene relación con ellos. Los nombres de equipos y competiciones pertenecen a sus titulares y se usan solo para identificarlos.</p>
+      <p>Los datos de partidos, equipos y clasificaciones proceden de un proveedor externo (football-data.org). Redly no es una web oficial de ninguna liga, club ni competición, y no tiene relación con ellos. Los nombres de equipos y competiciones pertenecen a sus titulares y se usan solo para identificarlos.</p>
 
       <h2>Condiciones de uso</h2>
       <p>Al navegar por esta web aceptas usarla de buena fe y conforme a la ley. No está permitido extraer sus contenidos de forma masiva o automatizada ni hacer un uso que pueda dañar el servicio o a terceros.</p>
@@ -41,7 +41,17 @@
       <p>{{ t.nombre || 'Redly' }}@if (t.nif) { (NIF {{ t.nif }})}@if (t.domicilio) {, con domicilio en {{ t.domicilio }}}. Puedes escribirnos a <a [href]="'mailto:' + t.email">{{ t.email }}</a>.</p>
 
       <h2>Qué datos tratamos</h2>
-      <p>Redly no tiene registro de usuarios ni formularios, y no te pide ningún dato personal para usarla.</p>
+      <p>Para jugar no hace falta registrarse ni dar el nombre real, el email o el teléfono. Guardamos solo lo que hace falta para la porra:</p>
+      <ul>
+        <li>El <strong>apodo</strong> que eliges en cada grupo, que ven los demás miembros del grupo.</li>
+        <li>Tus <strong>pronósticos</strong>, que ven los demás cuando empieza cada partido.</li>
+        <li>Una <strong>clave aleatoria</strong> que identifica tu móvil en el grupo (guardamos solo una huella cifrada de ella).</li>
+      </ul>
+      <ul>
+        <li><strong>Finalidad y base legal:</strong> prestarte el servicio que pides al crear o unirte a un grupo (art. 6.1.b RGPD).</li>
+        <li><strong>Conservación:</strong> mientras exista el grupo. Puedes pedirnos que borremos tus datos de un grupo en cualquier momento.</li>
+      </ul>
+      <p>Te recomendamos no usar como apodo tu nombre completo ni datos que permitan identificarte fuera del grupo.</p>
       <p>Como cualquier servidor web, el nuestro recibe de forma técnica la dirección IP desde la que te conectas. La usamos solo para mantener el servicio seguro y evitar abusos (por ejemplo, limitar las peticiones automáticas masivas), y no la guardamos de forma permanente.</p>
       <ul>
         <li><strong>Base legal:</strong> interés legítimo en mantener el servicio seguro (art. 6.1.f RGPD).</li>
@@ -50,7 +60,7 @@
       <p>Si nos escribes por email, usaremos tus datos solo para responderte y los borraremos cuando ya no hagan falta.</p>
 
       <h2>Con quién compartimos los datos</h2>
-      <p>No vendemos ni cedemos datos a nadie. La web está alojada en <strong>Render</strong> (servidores en Fráncfort, Unión Europea), que actúa como encargado del tratamiento. Los datos de fútbol se piden a FootApi desde nuestro servidor: tu navegador no se conecta con ellos y no reciben datos tuyos.</p>
+      <p>No vendemos ni cedemos datos a nadie. La web está alojada en <strong>Render</strong> (servidores en Fráncfort, Unión Europea), que actúa como encargado del tratamiento. Los grupos y pronósticos se guardan en <strong>MongoDB Atlas</strong> también como encargado del tratamiento. Los datos de fútbol se piden a football-data.org desde nuestro servidor, y los escudos de los equipos se cargan desde sus servidores: por eso tu navegador se conecta con ellos para mostrar esas imágenes, pero no les enviamos ningún dato de la porra.</p>
 
       <h2>Tus derechos</h2>
       <p>Puedes pedirnos acceder a tus datos, rectificarlos, suprimirlos, oponerte a su tratamiento, limitarlo o llevártelos a otro servicio escribiendo a <a [href]="'mailto:' + t.email">{{ t.email }}</a>. Te responderemos en el plazo de un mes. Si crees que no hemos tratado bien tus datos, puedes reclamar ante la Agencia Española de Protección de Datos (<a href="https://www.aepd.es" rel="noopener" target="_blank">aepd.es</a>).</p>
@@ -62,9 +72,9 @@
 
       <h2>No usamos cookies</h2>
       <p>Redly no usa cookies: ni de análisis, ni de publicidad, ni de redes sociales, y no contiene herramientas de terceros que te sigan. Por eso no te mostramos ningún aviso de cookies.</p>
-      <p>La web tampoco guarda nada en tu navegador más allá de lo que el propio navegador guarda en su caché para cargar las páginas más rápido.</p>
+      <p>Para recordar en qué porras juegas, la web guarda en el almacenamiento local de tu navegador el código de cada grupo, tu apodo y tu clave. Es imprescindible para el servicio que pides, no sirve para seguirte y no sale de tu navegador salvo para identificarte en tus grupos. Puedes borrarlo desde la propia web («Quitar esta porra de este móvil») o desde los ajustes del navegador.</p>
     }
   }
 
-  <p class="volver-inicio"><a routerLink="/">← Volver a los partidos</a></p>
+  <p class="volver-inicio"><a routerLink="/">← Volver a tus porras</a></p>
 </article>
