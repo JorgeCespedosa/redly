@@ -4,7 +4,7 @@ import { Alineaciones, ApiService, Estadisticas, FichaPartido, Incidencia, Jugad
 import { mensajeError } from '../../core/interceptores';
 import { Escudo, colorEquipo, esClaro, textoSobre } from '../../shared/escudo';
 import { Insignia } from '../../shared/insignia';
-import { hace, haEmpezado, hora, marcadorEstado } from '../../shared/formato';
+import { diaDe, etiquetaDia, hace, haEmpezado, hora, marcadorEstado } from '../../shared/formato';
 
 type Pestana = 'resumen' | 'estadisticas' | 'alineaciones';
 
@@ -65,6 +65,13 @@ export class Partido implements OnInit, OnDestroy {
   vivo = computed(() => this.p()?.estado === 'inprogress');
   estado = computed(() => (this.p() ? marcadorEstado(this.p()!, this.ahora()) : null));
   empezado = computed(() => (this.p() ? haEmpezado(this.p()!) : false));
+  // "Hoy", "Mañana" o "sáb 5 dic" para un partido que aún no ha empezado.
+  diaPartido = computed(() => {
+    const ms = this.p()?.inicio;
+    if (!ms) return 'Por empezar';
+    const e = etiquetaDia(diaDe(ms));
+    return e.charAt(0).toUpperCase() + e.slice(1);
+  });
   fecha = computed(() => {
     const ms = this.p()?.inicio;
     return ms ? new Date(ms).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' }) : '';

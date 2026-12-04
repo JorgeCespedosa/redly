@@ -28,6 +28,14 @@
       }
     </div>
 
+    <!-- Qué día se está viendo, siempre a la vista -->
+    <h1 class="titulo-dia">
+      <span class="fecha-larga">{{ fechaLarga(fecha()) }}</span>
+      @if (etiquetaFecha() === 'Hoy' || etiquetaFecha() === 'Mañana' || etiquetaFecha() === 'Ayer') {
+        <span class="etiqueta-dia" [class.es-hoy]="esHoy()">{{ etiquetaFecha() }}</span>
+      }
+    </h1>
+
     @if (error()) {
       <div class="tarjeta relleno aviso"><p class="error">{{ error() }}</p><button type="button" (click)="cargar()">Volver a probar</button></div>
     }
@@ -57,7 +65,7 @@
                   <span class="destacado-goles num">{{ hora(d.inicio) }}</span>
                 }
                 <span class="destacado-estado num" [class.directo]="estadoDestacado()?.vivo">
-                  {{ d.estado === 'notstarted' ? (esHoy() ? 'Hoy' : '') : estadoDestacado()?.texto }}
+                  {{ d.estado === 'notstarted' ? etiquetaDestacado() : estadoDestacado()?.texto }}
                 </span>
               </span>
               <span class="destacado-equipo"><app-escudo [equipo]="d.visitante" [tamano]="58" /><span>{{ d.visitante.nombre }}</span></span>

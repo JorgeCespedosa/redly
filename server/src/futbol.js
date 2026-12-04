@@ -157,6 +157,10 @@ function filaClasificacion(r = {}) {
 
 const enVivo = (lista) => lista.some((p) => p.estado === 'inprogress');
 
+// Todo lo que es «un día» en Redly es un día en España (Europe/Madrid), no en hora universal.
+const formatoDia = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' });
+const diaMadrid = (ms = Date.now()) => formatoDia.format(new Date(ms));
+
 function fechaValida(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return null;
   const d = new Date(`${s}T12:00:00Z`);
@@ -180,7 +184,7 @@ const PAISES = {
 // Partidos de un día y un país (?fecha=AAAA-MM-DD&pais=espana), agrupados por competición.
 // Una sola consulta a FootApi por país y día.
 router.get('/partidos', async (req, res) => {
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = diaMadrid();
   const fecha = fechaValida(req.query.fecha) ? req.query.fecha : hoy;
   const pais = PAISES[req.query.pais] ? req.query.pais : 'espana';
   const [y, m, d] = fecha.split('-').map(Number);
@@ -188,8 +192,7 @@ router.get('/partidos', async (req, res) => {
   const futuro = fecha > hoy;
   const ttl = pasado ? 6 * 3600 : futuro ? 3600 : 300;
   const r = await obtener(`/api/category/${PAISES[pais]}/matches/${d}/${m}/${y}`, ttl);
-  // FootApi puede incluir partidos del día anterior o siguiente según el huso horario: solo los de este día en España.
-  const diaMadrid = (ms) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date(ms));
+  // FootApi incluye partidos de la tarde anterior y de la mañana siguiente: solo los de este día en España.
   const lista = (r.datos?.events ?? []).map(partido).filter((p) => !p.inicio || diaMadrid(p.inicio) === fecha);
   const grupos = new Map();
   for (const p of lista) {

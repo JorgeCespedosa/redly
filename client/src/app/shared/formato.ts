@@ -17,6 +17,20 @@ export function fechaLarga(fecha: string): string {
   return new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
+/** Día (AAAA-MM-DD, España) de una marca de tiempo. */
+export const diaDe = (ms: number) => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONA }).format(new Date(ms));
+
+/** "Hoy", "Mañana", "Ayer" o "sáb 5 dic" para una fecha AAAA-MM-DD. */
+export function etiquetaDia(fecha: string, hoyActual = hoy()): string {
+  if (fecha === hoyActual) return 'Hoy';
+  if (fecha === sumarDias(hoyActual, 1)) return 'Mañana';
+  if (fecha === sumarDias(hoyActual, -1)) return 'Ayer';
+  const d = new Date(`${fecha}T12:00:00Z`);
+  const semana = d.toLocaleDateString('es-ES', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
+  const mes = d.toLocaleDateString('es-ES', { month: 'short', timeZone: 'UTC' }).replace('.', '');
+  return `${semana} ${d.getUTCDate()} ${mes}`;
+}
+
 /** "2026-12-04" -> "jue 4" */
 export function fechaCorta(fecha: string): string {
   const d = new Date(`${fecha}T12:00:00Z`);

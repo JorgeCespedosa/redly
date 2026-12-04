@@ -17,6 +17,7 @@ class ErrorFutbol extends Error {
   }
 }
 
+// El cupo diario de RapidAPI se reinicia en hora universal (UTC), no en la de España.
 function hoyUTC() {
   return new Date().toISOString().slice(0, 10);
 }

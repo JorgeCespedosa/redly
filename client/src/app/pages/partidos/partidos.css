@@ -20,6 +20,12 @@
 .dia.activo .dia-arriba, .dia.activo .dia-mes { color: #aab1bf; }
 .dia.activo.hoy .dia-arriba { color: var(--rojo-claro); }
 
+/* Título con el día que se está viendo */
+.titulo-dia { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; font-size: 1.7rem; }
+.fecha-larga::first-letter { text-transform: uppercase; }
+.etiqueta-dia { font-size: 0.85rem; letter-spacing: 0.06em; padding: 3px 10px; border-radius: 999px; background: var(--noche); color: #fff; }
+.etiqueta-dia.es-hoy { background: var(--rojo); }
+
 /* Filtros */
 .filtros { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .filtros .chips { flex: 1; min-width: 0; }

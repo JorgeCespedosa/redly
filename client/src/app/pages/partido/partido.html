@@ -25,7 +25,7 @@
           <span class="goles num hora">{{ hora(p.inicio) }}</span>
         }
         <span class="estado num" [class.directo]="estado()?.vivo">
-          {{ p.estado === 'notstarted' ? 'Por empezar' : estado()?.texto }}
+          {{ p.estado === 'notstarted' ? diaPartido() : estado()?.texto }}
         </span>
         @if (p.descansoLocal !== null && p.estado !== 'notstarted' && p.codigoEstado !== 6) {
           <span class="descanso num">Descanso {{ p.descansoLocal }}-{{ p.descansoVisitante }}</span>

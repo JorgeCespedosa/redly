@@ -7,7 +7,7 @@ import { Bandera } from '../../shared/bandera';
 import { Escudo } from '../../shared/escudo';
 import { FilaPartido } from '../../shared/fila-partido';
 import { Insignia } from '../../shared/insignia';
-import { fechaLarga, hace, haEmpezado, hora, hoy, marcadorEstado, sumarDias } from '../../shared/formato';
+import { diaDe, etiquetaDia, fechaLarga, hace, haEmpezado, hora, hoy, marcadorEstado, sumarDias } from '../../shared/formato';
 
 // Competiciones que se destacan y con qué clasificación enlazan (id de FootApi -> clave).
 const CLAVE_COMPETICION: Record<number, string> = { 8: 'laliga', 7: 'champions', 54: 'hypermotion', 17: 'premier', 23: 'seriea', 35: 'bundesliga', 34: 'ligue1' };
@@ -43,11 +43,18 @@ export class Partidos implements OnInit, OnDestroy {
   private reloj?: ReturnType<typeof setInterval>;
   private refresco?: ReturnType<typeof setInterval>;
 
-  esHoy = computed(() => this.fecha() === hoy());
+  // «Hoy» en España. Es una señal y se revisa cada minuto: si la página sigue abierta a medianoche, cambia de día.
+  hoyActual = signal(hoy());
+  esHoy = computed(() => this.fecha() === this.hoyActual());
+  etiquetaFecha = computed(() => etiquetaDia(this.fecha(), this.hoyActual()));
+  etiquetaDestacado = computed(() => {
+    const d = this.destacado();
+    return d?.inicio ? etiquetaDia(diaDe(d.inicio), this.hoyActual()) : '';
+  });
 
   // Carrusel: tres días antes y cuatro después de hoy.
   dias = computed(() => {
-    const base = hoy();
+    const base = this.hoyActual();
     return [-3, -2, -1, 0, 1, 2, 3, 4].map((n) => {
       const f = sumarDias(base, n);
       const d = new Date(`${f}T12:00:00Z`);
@@ -111,7 +118,20 @@ export class Partidos implements OnInit, OnDestroy {
     if (window.matchMedia('(min-width: 1000px)').matches) {
       this.api.clasificacion('laliga').then((t) => this.liga.set(t)).catch(() => {});
     }
-    this.reloj = setInterval(() => this.ahora.set(Date.now()), 30_000);
+    this.reloj = setInterval(() => {
+      this.ahora.set(Date.now());
+      const nuevoHoy = hoy();
+      if (nuevoHoy !== this.hoyActual()) {
+        // Ha pasado la medianoche: si estabas viendo «hoy», pasas al nuevo día.
+        const estabaEnHoy = this.esHoy();
+        this.hoyActual.set(nuevoHoy);
+        if (estabaEnHoy) {
+          this.fecha.set(nuevoHoy);
+          this.actualizarUrl();
+          this.cargar();
+        }
+      }
+    }, 30_000);
     this.refresco = setInterval(() => {
       if (this.esHoy() && !document.hidden) this.cargar(true);
     }, 60_000);
@@ -144,7 +164,7 @@ export class Partidos implements OnInit, OnDestroy {
   private actualizarUrl() {
     this.router.navigate([], {
       queryParams: {
-        fecha: this.fecha() === hoy() ? null : this.fecha(),
+        fecha: this.fecha() === this.hoyActual() ? null : this.fecha(),
         pais: this.pais() === 'espana' ? null : this.pais(),
         vivo: this.soloDirecto() ? 1 : null,
       },
