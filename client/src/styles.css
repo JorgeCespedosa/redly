@@ -1,169 +1,110 @@
 /*
- * Redly · sistema de diseño
+ * Redly · Fútbol en directo · sistema de diseño
  *
- * Colores de la marca: tinta (#141414), rojo (#CC0A1E) y crema (#F7F3EC).
- * Reglas:
- *  - Un único botón principal por pantalla o bloque: negro (.principal). El resto, blancos con borde.
- *  - El rojo es de la marca y de los errores. No se usa para botones normales.
- *  - Los estados de un pedido se muestran con una etiqueta discreta (punto de color), nunca con
- *    botones de colores distintos.
- *  - Letra y botones grandes: lo usan personas poco acostumbradas, en el móvil y en el PC.
+ * Inspirado en las apps de resultados (marcadores densos, cifras grandes y legibles):
+ *  - Noche (#10131a): cabecera y bandas de marcador, como un estadio de noche.
+ *  - Rojo Redly (#cc0a1e): solo para lo que está pasando ahora (en directo) y la marca.
+ *  - Césped (#14794a): alineaciones y detalles de campo.
+ *  - Barlow Condensed: marcadores, minutos y titulares. El resto, la letra del sistema.
  */
 :root {
-  --tinta: #141414;
+  --noche: #10131a;
+  --noche-2: #1a1f2b;
+  --tinta: #12151c;
   --rojo: #cc0a1e;
-  --crema: #f7f3ec;
+  --rojo-claro: #ff3347;
+  --cesped: #14794a;
+  --cesped-oscuro: #0f5e39;
+  --fondo: #eef0f3;
   --papel: #ffffff;
-  --linea: #e4ded3;
-  --borde: #cdc5b7;
-  --suave: #6b655c;
-  --hover: #f1ece3;
-  --exito: #1e6b3a;
-  --exito-fondo: #e8f2ea;
-  --error-fondo: #fbe8ea;
-  --aviso: #9a5b00;
-  --radio: 10px;
+  --linea: #e3e6eb;
+  --borde: #cfd4dc;
+  --suave: #687080;
+  --hover: #f4f6f8;
+  --error-fondo: #fdecee;
+  --radio: 12px;
+  --marcador: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
-html { font-size: 18px; -webkit-text-size-adjust: 100%; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   color: var(--tinta);
-  background: var(--crema);
+  background: var(--fondo);
   line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
 }
-h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.01em; margin: 0.3em 0 0.8em; }
-h2 { font-size: 1.1rem; font-weight: 750; margin: 0 0 0.6em; }
+h1, h2, h3 { font-family: var(--marcador); font-weight: 800; letter-spacing: 0.01em; line-height: 1.05; }
+h1 { font-size: 2.2rem; text-transform: uppercase; margin: 0.2em 0 0.5em; }
+h2 { font-size: 1.15rem; text-transform: uppercase; margin: 0 0 0.6em; }
 a { color: inherit; }
+.num { font-family: var(--marcador); font-variant-numeric: tabular-nums; }
 
-/* Formularios */
-label { display: block; font-weight: 650; margin: 16px 0 6px; }
-input, select, textarea {
-  width: 100%;
-  font: inherit;
-  font-size: 1.05rem; /* 18px o más: el iPhone no hace zoom al escribir */
-  padding: 12px 14px;
-  border: 1.5px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--papel);
-  color: var(--tinta);
-}
-input:focus, select:focus, textarea:focus, button:focus-visible, .boton:focus-visible {
-  outline: none;
-  border-color: var(--tinta);
-  box-shadow: 0 0 0 3px rgba(20, 20, 20, 0.14);
-}
-input.ng-invalid.ng-touched, select.ng-invalid.ng-touched { border-color: var(--rojo); }
-input::placeholder, textarea::placeholder { color: #a39c90; }
-textarea { min-height: 84px; resize: vertical; }
-
-/* Botones: por defecto, secundario (blanco con borde). .principal = negro. */
+/* Botones */
 button, .boton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 52px;
-  padding: 0 20px;
-  font: inherit;
-  font-weight: 700;
-  border: 1.5px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--papel);
-  color: var(--tinta);
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px;
+  font: inherit; font-weight: 700;
+  border: 1px solid var(--borde); border-radius: 999px;
+  background: var(--papel); color: var(--tinta);
+  text-decoration: none; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 button:hover, .boton:hover { background: var(--hover); }
-button.principal, .boton.principal { background: var(--tinta); border-color: var(--tinta); color: #fff; }
-button.principal:hover, .boton.principal:hover { background: #2e2e2e; }
-/* Acción que borra algo: blanca con texto rojo, siempre con confirmación. */
-button.peligro, .boton.peligro { color: var(--rojo); border-color: #e9b9be; }
-button.peligro:hover, .boton.peligro:hover { background: var(--error-fondo); }
+button:focus-visible, .boton:focus-visible, a:focus-visible { outline: 3px solid rgba(204, 10, 30, 0.35); outline-offset: 2px; }
 button:disabled { opacity: 0.45; cursor: default; }
-.ancho { width: 100%; }
-label.boton { margin: 0; }
-.boton-texto { border: 0; background: none; min-height: 44px; padding: 0 8px; font-weight: 600; color: var(--suave); }
-.boton-texto:hover { background: none; color: var(--tinta); text-decoration: underline; }
 
-/* Selector segmentado (pestañas, estados, opciones): mismo aspecto en toda la app */
-.segmentos {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  background: var(--hover);
-  border-radius: calc(var(--radio) + 4px);
-  flex-wrap: wrap; /* en el móvil pasa a varias líneas en vez de salirse */
+/* Chips (país, competición, pestañas): píldoras, la activa en negro */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 38px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--borde); background: var(--papel); color: var(--tinta);
+  font-weight: 700; font-size: 0.92rem; text-decoration: none; white-space: nowrap; cursor: pointer;
 }
-.segmento {
-  flex: 1 1 auto;
-  min-height: 46px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radio);
-  background: transparent;
-  color: var(--suave);
-  font-weight: 650;
-  white-space: nowrap;
-}
-.segmento:hover { background: rgba(255, 255, 255, 0.6); color: var(--tinta); }
-.segmento.activo { background: var(--papel); color: var(--tinta); box-shadow: 0 1px 3px rgba(20, 20, 20, 0.16); }
+.chip:hover { border-color: var(--tinta); background: var(--papel); }
+.chip.activo { background: var(--tinta); border-color: var(--tinta); color: #fff; }
 
-/* Etiqueta de estado de un pedido: punto de color + texto */
-.estado {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 3px 11px 3px 9px;
-  border-radius: 999px;
-  background: var(--hover);
-  font-size: 0.88rem;
-  font-weight: 650;
-  white-space: nowrap;
+/* Pestañas con subrayado rojo (ficha del partido) */
+.pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--linea); background: var(--papel); }
+.pestana {
+  flex: 1; min-height: 50px; border: 0; border-radius: 0; background: none; color: var(--suave);
+  font-family: var(--marcador); font-size: 1.05rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  position: relative;
 }
-.estado::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--suave); }
-.estado[data-estado='pendiente']::before { background: #d88a00; }
-.estado[data-estado='preparado']::before { background: #2f6fb0; }
-.estado[data-estado='entregado_agencia']::before { background: var(--tinta); }
-.estado[data-estado='entregado_cliente']::before { background: #2e8b4e; }
-.estado[data-estado='incidencia'] { background: var(--error-fondo); color: var(--rojo); }
-.estado[data-estado='incidencia']::before { background: var(--rojo); }
+.pestana:hover { background: none; color: var(--tinta); }
+.pestana.activo { color: var(--tinta); }
+@media (max-width: 420px) { .pestana { padding: 0 6px; font-size: 0.95rem; letter-spacing: 0.01em; min-width: 0; } }
+.pestana.activo::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--rojo); }
 
 /* Bloques */
-.tarjeta { background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
-.fila { display: flex; gap: 12px; flex-wrap: wrap; }
-.fila > * { flex: 1 1 160px; }
-.acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-.cabecera-pagina { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-.cabecera-pagina h1 { margin: 0; }
-.mono { font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.02em; }
+.tarjeta { background: var(--papel); border-radius: var(--radio); margin-bottom: 14px; box-shadow: 0 1px 2px rgba(16, 19, 26, 0.06); }
+.tarjeta.relleno { padding: 16px; }
+.cabecera-bloque { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--linea); }
+.cabecera-bloque h2 { margin: 0; font-size: 1.05rem; }
+.cabecera-bloque .ver-mas { margin-left: auto; font-size: 0.85rem; font-weight: 700; color: var(--suave); text-decoration: none; }
+.cabecera-bloque .ver-mas:hover { color: var(--rojo); }
 
-.volver { display: inline-block; margin-bottom: 12px; color: var(--suave); text-decoration: none; font-weight: 650; }
-.volver:hover { color: var(--tinta); }
+/* Indicador de directo */
+.directo { display: inline-flex; align-items: center; gap: 6px; color: var(--rojo); font-weight: 800; }
+.directo::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: latido 1.3s ease-in-out infinite; }
+@keyframes latido { 50% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .directo::before { animation: none; } }
 
 /* Mensajes */
-.error, .ok {
-  padding: 12px 14px;
-  border-radius: var(--radio);
-  font-weight: 650;
-  margin: 12px 0;
-}
-.error { background: var(--error-fondo); color: var(--rojo); }
-.ok { background: var(--exito-fondo); color: var(--exito); }
-.ayuda { color: var(--suave); font-size: 0.9rem; margin: 4px 0 0; }
-.cargando, .vacio { color: var(--suave); padding: 24px 0; text-align: center; }
+.error { background: var(--error-fondo); color: var(--rojo); padding: 12px 14px; border-radius: var(--radio); font-weight: 650; margin: 12px 0; }
+.vacio, .cargando { color: var(--suave); padding: 28px 16px; text-align: center; }
+.actualizado { color: var(--suave); font-size: 0.8rem; text-align: center; margin: 14px 0 0; }
 
-/* Impresión */
-@media print {
-  body { background: #fff; }
-  .no-imprimir { display: none !important; }
-}
-.solo-imprimir { display: none; }
-@media print { .solo-imprimir { display: block; } }
+/* Esqueleto de carga */
+.esqueleto { height: 64px; border-radius: 8px; margin: 10px 14px;
+  background: linear-gradient(90deg, var(--hover), #fbfcfd, var(--hover)); background-size: 200% 100%; animation: brillo 1.3s linear infinite; }
+@keyframes brillo { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .esqueleto { animation: none; } }
 
-/* Páginas con nombre: etiquetas 100×150 mm sin márgenes, hojas de entrega en A4. */
-@page etiqueta { size: 100mm 150mm; margin: 0; }
-@page hoja { size: A4 portrait; margin: 12mm; }
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.volver { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; color: var(--suave); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+.volver:hover { color: var(--tinta); }

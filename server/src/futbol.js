@@ -35,6 +35,7 @@ const equipo = (t = {}) => ({
   nombreLargo: t.name || t.shortName || '—',
   codigo: t.nameCode || (t.shortName || t.name || '?').slice(0, 3).toUpperCase(),
   color: t.teamColors?.primary || null,
+  colorSecundario: t.teamColors?.secondary || null,
   colorTexto: t.teamColors?.text || null,
 });
 

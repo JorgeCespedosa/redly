@@ -14,8 +14,8 @@ import { RouterLink } from '@angular/router';
   `,
   styles: `
     .legal { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.9rem; }
-    .legal a { color: var(--suave); }
-    .legal a:hover { color: var(--tinta); }
+    .legal a { color: inherit; }
+    .legal a:hover { color: #fff; }
   `,
 })
 export class PieLegal {}

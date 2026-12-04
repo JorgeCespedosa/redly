@@ -1,77 +1,65 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PartidoResumen } from '../core/api.service';
-import { estadoCorto, haEmpezado, marcadorEstado } from './formato';
+import { haEmpezado, marcadorEstado } from './formato';
 import { Escudo } from './escudo';
 
-/** Una fila de partido: estado/minuto · local · marcador · visitante. Lleva a la ficha. */
+/**
+ * Fila de partido estilo marcador: estado/minuto a la izquierda y los dos equipos
+ * uno encima del otro, cada uno con su resultado. Lleva a la ficha del partido.
+ */
 @Component({
   selector: 'app-fila-partido',
   imports: [RouterLink, Escudo],
   template: `
-    <a class="fila" [routerLink]="['/partido', p().id]" [attr.aria-label]="etiqueta()">
-      <span class="estado-partido" [class.vivo]="estado().vivo">
-        @if (estado().vivo) { <span class="punto" aria-hidden="true"></span> }
-        <span class="largo">{{ estado().texto }}</span><span class="corto" aria-hidden="true">{{ corto() }}</span>
+    <a class="fila" [class.vivo]="estado().vivo" [routerLink]="['/partido', p().id]" [attr.aria-label]="etiqueta()">
+      <span class="estado num" [class.directo]="estado().vivo">{{ estado().texto }}</span>
+      <span class="equipos">
+        <span class="equipo" [class.pierde]="gana() === 'visitante'">
+          <app-escudo [equipo]="p().local" [tamano]="22" />
+          <span class="nombre">{{ p().local.nombre }}</span>
+          <span class="goles num">{{ empezado() ? p().golesLocal : '' }}</span>
+        </span>
+        <span class="equipo" [class.pierde]="gana() === 'local'">
+          <app-escudo [equipo]="p().visitante" [tamano]="22" />
+          <span class="nombre">{{ p().visitante.nombre }}</span>
+          <span class="goles num">{{ empezado() ? p().golesVisitante : '' }}</span>
+        </span>
       </span>
-      <span class="equipo local" [class.gana]="gana() === 'local'">
-        <span class="nombre">{{ p().local.nombre }}</span>
-        <app-escudo [equipo]="p().local" />
-      </span>
-      <span class="resultado" [class.vivo]="estado().vivo">
-        @if (empezado()) { {{ p().golesLocal }}<span class="guion">-</span>{{ p().golesVisitante }} }
-        @else { <span class="vs">vs</span> }
-      </span>
-      <span class="equipo visitante" [class.gana]="gana() === 'visitante'">
-        <app-escudo [equipo]="p().visitante" />
-        <span class="nombre">{{ p().visitante.nombre }}</span>
-      </span>
+      <span class="flecha" aria-hidden="true">›</span>
     </a>
   `,
   styles: `
     :host { display: block; }
-    .fila { display: grid; grid-template-columns: 64px 1fr auto 1fr; align-items: center; gap: 10px; padding: 12px 14px;
-      color: inherit; text-decoration: none; border-top: 1px solid var(--linea); }
+    .fila { position: relative; display: grid; grid-template-columns: 56px 1fr 14px; align-items: center; gap: 10px;
+      padding: 10px 12px 10px 14px; color: inherit; text-decoration: none; border-top: 1px solid var(--linea); }
     .fila:hover { background: var(--hover); }
-    .estado-partido { font-size: 0.85rem; font-weight: 700; color: var(--suave); display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
-    .estado-partido.vivo { color: var(--rojo); }
-    .punto { width: 7px; height: 7px; border-radius: 50%; background: var(--rojo); animation: latido 1.4s ease-in-out infinite; }
-    @keyframes latido { 50% { opacity: 0.25; } }
-    @media (prefers-reduced-motion: reduce) { .punto { animation: none; } }
-    .equipo { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; }
-    .equipo.local { justify-content: flex-end; text-align: right; }
-    .equipo.gana .nombre { font-weight: 800; }
-    .nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .resultado { min-width: 64px; text-align: center; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums;
-      background: var(--hover); border-radius: 8px; padding: 4px 8px; }
-    .resultado.vivo { background: var(--error-fondo); color: var(--rojo); }
-    .guion { margin: 0 4px; color: var(--suave); font-weight: 600; }
-    .vs { font-size: 0.85rem; color: var(--suave); font-weight: 650; }
-    .corto { display: none; }
-    @media (max-width: 520px) {
-      .fila { grid-template-columns: 50px 1fr auto 1fr; gap: 6px; padding: 12px 10px; }
-      .equipo { gap: 6px; font-size: 0.92rem; }
-      /* En el móvil los nombres pasan a dos líneas en vez de cortarse */
-      .nombre { white-space: normal; hyphens: auto; -webkit-hyphens: auto; line-height: 1.15;
-        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-      .resultado { min-width: 50px; font-size: 1.05rem; padding: 4px 6px; }
-      .largo { display: none; }
-      .corto { display: inline; }
-    }
-    @media (max-width: 380px) {
-      .equipo app-escudo { display: none; }
-      .equipo { font-size: 0.85rem; }
-      .fila { grid-template-columns: 44px 1fr auto 1fr; }
+    .fila.vivo::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--rojo); }
+    .estado { font-size: 1.05rem; font-weight: 700; color: var(--suave); text-align: center; line-height: 1.1; }
+    .estado.directo { justify-content: center; font-weight: 800; color: var(--rojo); }
+    .equipos { display: grid; gap: 6px; min-width: 0; }
+    .equipo { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; min-width: 0; }
+    .nombre { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .goles { min-width: 22px; text-align: right; font-size: 1.3rem; font-weight: 800; line-height: 1; }
+    .vivo .goles { color: var(--rojo); }
+    .pierde .nombre, .pierde .goles { color: var(--suave); font-weight: 500; }
+    .flecha { color: var(--borde); font-size: 1.4rem; }
+    @media (max-width: 420px) {
+      .fila { grid-template-columns: 48px 1fr 10px; gap: 8px; padding: 10px 8px 10px 10px; }
+      .estado { font-size: 0.98rem; }
     }
   `,
 })
 export class FilaPartido {
   p = input.required<PartidoResumen>();
-  /** Marca de tiempo actual (la pasa la lista y la actualiza cada 30 s para que el minuto avance). */
+  /** Marca de tiempo actual (la lista la actualiza cada 30 s para que el minuto avance). */
   ahora = input(Date.now());
 
-  estado = computed(() => marcadorEstado(this.p(), this.ahora()));
-  corto = computed(() => estadoCorto(this.estado().texto));
+  estado = computed(() => {
+    const e = marcadorEstado(this.p(), this.ahora());
+    const cortos: Record<string, string> = { Descanso: 'Desc.', Prórroga: 'Prór.', Penaltis: 'Pen.', Aplazado: 'Apl.', Suspendido: 'Susp.', Interrumpido: 'Int.' };
+    return { ...e, texto: cortos[e.texto] ?? e.texto };
+  });
   empezado = computed(() => haEmpezado(this.p()));
   gana = computed(() => {
     const p = this.p();

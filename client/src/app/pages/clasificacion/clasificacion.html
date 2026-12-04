@@ -1,25 +1,28 @@
-<div class="cabecera-pagina">
-  <div>
-    <h1>Clasificación</h1>
-    @if (tabla(); as t) { <p class="subtitulo">{{ t.competicion }} · Temporada {{ t.temporada }}</p> }
-  </div>
-</div>
-
-<nav class="segmentos competiciones" aria-label="Elegir competición">
+<nav class="chips competiciones" aria-label="Elegir competición">
   @for (c of competiciones; track c.clave) {
-    <a class="segmento" [class.activo]="c.clave === comp()" [routerLink]="['/clasificacion', c.clave]">{{ c.nombre }}</a>
+    <a class="chip" [class.activo]="c.clave === comp()" [routerLink]="['/clasificacion', c.clave]">
+      <app-insignia [id]="c.id" [nombre]="c.nombre" />{{ c.nombre }}
+    </a>
   }
 </nav>
 
-@if (cargando()) { <p class="cargando">Cargando clasificación…</p> }
+<header class="cabecera-competicion">
+  <app-insignia [id]="actual()?.id ?? null" [nombre]="actual()?.nombre ?? ''" />
+  <div>
+    <h1>{{ tabla()?.competicion ?? actual()?.nombre }}</h1>
+    <p class="subtitulo">Clasificación@if (tabla(); as t) { · Temporada {{ t.temporada }} }</p>
+  </div>
+</header>
+
+@if (cargando()) { <div class="tarjeta"><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div></div> }
 @if (error()) {
-  <div class="tarjeta"><p class="error">{{ error() }}</p><button type="button" (click)="cargar()">Volver a probar</button></div>
+  <div class="tarjeta relleno"><p class="error">{{ error() }}</p><button type="button" (click)="cargar()">Volver a probar</button></div>
 }
 
 @if (tabla(); as t) {
   @for (tb of t.tablas; track tb.nombre) {
     <section class="tarjeta tabla-contenedor">
-      @if (t.tablas.length > 1) { <h2>{{ tb.nombre }}</h2> }
+      @if (t.tablas.length > 1) { <header class="cabecera-bloque"><h2>{{ tb.nombre }}</h2></header> }
       <table>
         <thead>
           <tr>
@@ -37,15 +40,15 @@
         <tbody>
           @for (f of tb.filas; track f.equipo.id ?? f.posicion) {
             <tr [attr.data-zona]="tipoZona(f.zona)">
-              <td class="pos">{{ f.posicion }}</td>
-              <td class="eq"><span class="eq-celda"><app-escudo [equipo]="f.equipo" /><span class="eq-nombre">{{ f.equipo.nombre }}</span></span></td>
-              <td>{{ f.jugados }}</td>
+              <td class="pos num">{{ f.posicion }}</td>
+              <td class="eq"><span class="eq-celda"><app-escudo [equipo]="f.equipo" [tamano]="24" /><span class="eq-nombre">{{ f.equipo.nombre }}</span></span></td>
+              <td class="num">{{ f.jugados }}</td>
               <td class="opcional">{{ f.ganados }}</td>
               <td class="opcional">{{ f.empatados }}</td>
               <td class="opcional">{{ f.perdidos }}</td>
               <td class="opcional">{{ f.favor }}:{{ f.contra }}</td>
-              <td class="dg">{{ diferencia(f) }}</td>
-              <td class="pts">{{ f.puntos }}</td>
+              <td class="dg num">{{ diferencia(f) }}</td>
+              <td class="pts num">{{ f.puntos }}</td>
             </tr>
           }
         </tbody>

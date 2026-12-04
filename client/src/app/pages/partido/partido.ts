@@ -1,16 +1,45 @@
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Alineaciones, ApiService, Estadisticas, FichaPartido, Incidencia } from '../../core/api.service';
+import { Alineaciones, ApiService, Estadisticas, FichaPartido, Incidencia, Jugador } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
-import { Escudo } from '../../shared/escudo';
+import { Escudo, colorEquipo, esClaro, textoSobre } from '../../shared/escudo';
+import { Insignia } from '../../shared/insignia';
 import { hace, haEmpezado, hora, marcadorEstado } from '../../shared/formato';
 
 type Pestana = 'resumen' | 'estadisticas' | 'alineaciones';
 
+interface Ficha { jugador: Jugador; x: number; y: number }
+
+// Coloca a los titulares en su mitad del campo según la formación ("4-3-3" -> 1, 4, 3, 3 por líneas).
+// local = true: de la portería de arriba hacia el centro; false: de la de abajo hacia el centro.
+function colocar(titulares: Jugador[], formacion: string | null, local: boolean): Ficha[] | null {
+  const lineas = (formacion || '').split('-').map(Number).filter((n) => n > 0);
+  if (!lineas.length || lineas.reduce((a, b) => a + b, 0) !== titulares.length - 1) return null;
+  const filas = [1, ...lineas];
+  const fichas: Ficha[] = [];
+  let i = 0;
+  filas.forEach((n, f) => {
+    const y = 6 + (f * 38) / (filas.length - 1); // 6 % (portería) … 44 % (cerca del centro)
+    for (let j = 0; j < n; j++) {
+      const x = ((j + 1) * 100) / (n + 1);
+      fichas.push({ jugador: titulares[i++], x: local ? x : 100 - x, y: local ? y : 100 - y });
+    }
+  });
+  return fichas;
+}
+
+// En el campo: el nombre corto si cabe ("De Jong", "Vinícius Jr."); si no, el último apellido.
+function apellido(n: string): string {
+  const sinInicial = n.replace(/^\p{Lu}\.\s*/u, '');
+  if (sinInicial.length <= 13) return sinInicial;
+  const palabras = sinInicial.split(' ').filter((p) => !/^(jr\.?|junior|sr\.?)$/i.test(p));
+  return palabras[palabras.length - 1] || sinInicial;
+}
+
 /** Ficha de un partido: marcador, goles/tarjetas/cambios, estadísticas y alineaciones. */
 @Component({
   selector: 'app-partido',
-  imports: [RouterLink, Escudo],
+  imports: [RouterLink, Escudo, Insignia],
   templateUrl: './partido.html',
   styleUrl: './partido.css',
 })
@@ -49,6 +78,32 @@ export class Partido implements OnInit, OnDestroy {
       local: goles.filter((i) => i.local).reverse().map(linea),
       visitante: goles.filter((i) => i.local === false).reverse().map(linea),
     };
+  });
+
+  // Colores de cada equipo (barras de estadísticas y dorsales en el campo).
+  colorLocal = computed(() => (this.p() ? colorEquipo(this.p()!.local) : '#12151c'));
+  colorVisitante = computed(() => {
+    if (!this.p()) return '#cc0a1e';
+    const v = colorEquipo(this.p()!.visitante);
+    // Si los dos equipos tienen casi el mismo color, el visitante va en rojo Redly para distinguirlos.
+    return v.toLowerCase() === this.colorLocal().toLowerCase() ? '#cc0a1e' : v;
+  });
+  // Barras de estadísticas: un color muy claro (p. ej. blanco) no se vería, así que pasa a tinta oscura.
+  barraLocal = computed(() => (esClaro(this.colorLocal()) ? '#12151c' : this.colorLocal()));
+  barraVisitante = computed(() => {
+    const v = esClaro(this.colorVisitante()) ? '#12151c' : this.colorVisitante();
+    return v.toLowerCase() === this.barraLocal().toLowerCase() ? '#cc0a1e' : v;
+  });
+  textoSobre = textoSobre;
+  esClaro = esClaro;
+  apellido = apellido;
+
+  campo = computed(() => {
+    const l = this.lineas();
+    if (!l) return null;
+    const local = colocar(l.local.titulares, l.local.formacion, true);
+    const visitante = colocar(l.visitante.titulares, l.visitante.formacion, false);
+    return local && visitante ? { local, visitante } : null;
   });
 
   // Línea de tiempo: de lo más reciente a lo más antiguo, sin los marcadores de periodo vacíos.

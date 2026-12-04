@@ -1,40 +1,46 @@
-.subtitulo { margin: 2px 0 0; color: var(--suave); font-weight: 600; }
 .competiciones { margin-bottom: 14px; }
-.competiciones .segmento { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.competiciones .chip { padding-left: 6px; }
 
-.tabla-contenedor { padding: 0; overflow-x: auto; }
-.tabla-contenedor h2 { margin: 0; padding: 12px 14px 4px; font-size: 0.95rem; }
-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--suave); font-weight: 700; padding: 10px 6px; text-align: center; }
-td { padding: 9px 6px; text-align: center; border-top: 1px solid var(--linea); }
-.pos { width: 40px; font-weight: 800; color: var(--suave); position: relative; }
+.cabecera-competicion { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; }
+.cabecera-competicion app-insignia { transform: scale(1.6); transform-origin: left center; margin-right: 18px; }
+.cabecera-competicion h1 { margin: 0; }
+.subtitulo { margin: 2px 0 0; color: var(--suave); font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+.tabla-contenedor { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th { position: sticky; top: 0; background: var(--papel); z-index: 1; }
+th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave); font-weight: 800; padding: 10px 6px; text-align: center; }
+td { padding: 8px 6px; text-align: center; border-top: 1px solid var(--linea); font-size: 0.95rem; }
+td.num { font-size: 1.08rem; font-weight: 600; }
+tbody tr:hover { background: var(--hover); }
+.pos { width: 44px; font-weight: 800; color: var(--suave); position: relative; }
 .eq { text-align: left; }
 .eq-celda { display: inline-flex; align-items: center; gap: 10px; }
 .eq-nombre { font-weight: 700; white-space: nowrap; }
-.pts { font-weight: 900; padding-right: 14px; }
+td.pts { font-size: 1.25rem; font-weight: 800; padding-right: 16px; }
+th.pts { padding-right: 16px; }
 
 /* Franja de zona a la izquierda de la posición */
-tr[data-zona] td.pos::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 4px; border-radius: 0 3px 3px 0; }
+tr[data-zona] td.pos::before { content: ''; position: absolute; left: 0; top: 5px; bottom: 5px; width: 4px; border-radius: 0 3px 3px 0; }
 tr[data-zona='champions'] td.pos::before, .muestra[data-zona='champions'] { background: #1f4fbf; }
-tr[data-zona='europa'] td.pos::before, .muestra[data-zona='europa'] { background: #e07a00; }
-tr[data-zona='conference'] td.pos::before, .muestra[data-zona='conference'] { background: #2e8b4e; }
+tr[data-zona='europa'] td.pos::before, .muestra[data-zona='europa'] { background: #f26a1b; }
+tr[data-zona='conference'] td.pos::before, .muestra[data-zona='conference'] { background: #16a05a; }
 tr[data-zona='promocion'] td.pos::before, .muestra[data-zona='promocion'] { background: #2f6fb0; }
-tr[data-zona='promocion-descenso'] td.pos::before, .muestra[data-zona='promocion-descenso'] { background: #e9a3aa; }
+tr[data-zona='promocion-descenso'] td.pos::before, .muestra[data-zona='promocion-descenso'] { background: #f0a6ae; }
 tr[data-zona='descenso'] td.pos::before, .muestra[data-zona='descenso'] { background: var(--rojo); }
+tr[data-zona='champions'] td.pos { color: #1f4fbf; }
+tr[data-zona='descenso'] td.pos { color: var(--rojo); }
 
-.leyenda { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--suave); font-size: 0.88rem; }
+.leyenda { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--suave); font-size: 0.85rem; font-weight: 600; }
 .leyenda li { display: inline-flex; align-items: center; gap: 8px; }
 .muestra { width: 12px; height: 12px; border-radius: 3px; }
-.actualizado { color: var(--suave); font-size: 0.85rem; text-align: center; margin-top: 16px; }
-.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 @media (max-width: 560px) {
   .opcional { display: none; }
   td, th { padding-left: 4px; padding-right: 4px; }
   .eq-nombre { white-space: normal; }
 }
-/* En móviles pequeños los puntos tienen que verse siempre */
 @media (max-width: 420px) {
-  .eq app-escudo, .dg { display: none; }
-  .pos { width: 32px; }
+  .dg { display: none; }
+  .pos { width: 34px; }
 }

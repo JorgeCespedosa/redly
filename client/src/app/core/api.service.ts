@@ -8,6 +8,7 @@ export interface Equipo {
   nombreLargo: string;
   codigo: string;
   color: string | null;
+  colorSecundario?: string | null;
   colorTexto: string | null;
 }
 
@@ -100,13 +101,13 @@ export const PAISES = [
 ];
 
 export const COMPETICIONES = [
-  { clave: 'laliga', nombre: 'LaLiga' },
-  { clave: 'champions', nombre: 'Champions' },
-  { clave: 'hypermotion', nombre: 'Hypermotion' },
-  { clave: 'premier', nombre: 'Premier' },
-  { clave: 'seriea', nombre: 'Serie A' },
-  { clave: 'bundesliga', nombre: 'Bundesliga' },
-  { clave: 'ligue1', nombre: 'Ligue 1' },
+  { clave: 'laliga', id: 8, nombre: 'LaLiga' },
+  { clave: 'champions', id: 7, nombre: 'Champions' },
+  { clave: 'hypermotion', id: 54, nombre: 'Hypermotion' },
+  { clave: 'premier', id: 17, nombre: 'Premier' },
+  { clave: 'seriea', id: 23, nombre: 'Serie A' },
+  { clave: 'bundesliga', id: 35, nombre: 'Bundesliga' },
+  { clave: 'ligue1', id: 34, nombre: 'Ligue 1' },
 ];
 
 @Injectable({ providedIn: 'root' })

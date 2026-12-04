@@ -9,41 +9,52 @@ import { PieLegal } from './shared/pie-legal';
     <header class="cabecera">
       <div class="interior">
         <a routerLink="/" class="marca" aria-label="Redly, inicio">
-          <img src="logo.svg" alt="Redly" width="92" height="32" />
-          <span class="lema">Fútbol en directo</span>
+          <img src="logo-claro.svg" alt="Redly" width="86" height="30" />
         </a>
         <nav class="menu" aria-label="Secciones">
           <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Partidos</a>
-          <a routerLink="/clasificacion" routerLinkActive="activo">Clasificaciones</a>
+          <a routerLink="/" [queryParams]="{ vivo: 1 }" class="en-vivo"><span class="largo">En directo</span><span class="corto">Directo</span></a>
+          <a routerLink="/clasificacion" routerLinkActive="activo"><span class="largo">Clasificaciones</span><span class="corto">Tablas</span></a>
         </nav>
       </div>
     </header>
     <main><router-outlet /></main>
     <footer class="pie">
       <div class="interior">
-        <span>© Redly · Datos de partidos: FootApi</span>
+        <img src="logo-claro.svg" alt="Redly" width="64" height="22" />
+        <span>Fútbol en directo · Datos: FootApi</span>
         <app-pie-legal />
       </div>
     </footer>
   `,
   styles: `
-    .cabecera { background: var(--papel); border-bottom: 1px solid var(--linea); position: sticky; top: 0; z-index: 10; }
-    .interior { max-width: 960px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; }
-    .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 10px 0; }
+    .cabecera { background: var(--noche); color: #fff; position: sticky; top: 0; z-index: 20; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06); }
+    .interior { max-width: 1180px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 12px 28px; }
     .marca img { display: block; height: 28px; width: auto; }
-    .lema { color: var(--suave); font-weight: 650; font-size: 0.9rem; padding-left: 10px; border-left: 1px solid var(--linea); }
-    .menu { margin-left: auto; display: flex; gap: 4px; }
-    .menu a { position: relative; padding: 18px 12px; text-decoration: none; font-weight: 700; color: var(--suave); }
-    .menu a:hover { color: var(--tinta); }
-    .menu a.activo { color: var(--tinta); }
-    .menu a.activo::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 8px; height: 3px; border-radius: 2px; background: var(--rojo); }
+    .menu { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    .menu a { position: relative; padding: 18px 12px; text-decoration: none; color: #aab1bf; white-space: nowrap;
+      font-family: var(--marcador); font-weight: 700; font-size: 1.08rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .menu a:hover { color: #fff; }
+    .menu a.activo { color: #fff; }
+    .menu a.activo::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--rojo); }
+    .en-vivo { display: inline-flex; align-items: center; gap: 7px; }
+    .en-vivo::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--rojo-claro); }
+    .corto { display: none; }
     @media (max-width: 560px) {
-      .lema { display: none; }
-      .menu a { padding: 16px 8px; }
+      .interior { gap: 6px; padding: 0 10px; }
+      .marca img { height: 22px; }
+      .menu { margin-left: auto; }
+      .menu a { padding: 16px 7px; font-size: 0.98rem; }
+      .largo { display: none; }
+      .corto { display: inline; }
     }
-    main { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; min-height: 70vh; }
-    .pie { border-top: 1px solid var(--linea); color: var(--suave); font-size: 0.9rem; }
-    .pie .interior { justify-content: space-between; padding: 20px 16px 28px; }
+    main { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; min-height: 70vh; }
+    @media (max-width: 560px) { main { padding: 12px 10px 32px; } }
+    .pie { background: var(--noche); color: #aab1bf; font-size: 0.88rem; }
+    .pie .interior { flex-wrap: wrap; padding: 22px 16px 30px; }
+    .pie img { height: 20px; width: auto; }
+    .pie app-pie-legal { margin-left: auto; }
+    @media (max-width: 560px) { .pie app-pie-legal { margin-left: 0; width: 100%; } }
   `,
 })
 export class App {}

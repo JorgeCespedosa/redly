@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService, COMPETICIONES, FilaClasificacion, TablaClasificacion } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
 import { Escudo } from '../../shared/escudo';
+import { Insignia } from '../../shared/insignia';
 import { hace } from '../../shared/formato';
 
 // Color de la franja según la zona que da FootApi (en inglés).
@@ -29,7 +30,7 @@ const NOMBRES_ZONA: Record<string, string> = {
 /** Clasificación de una competición (LaLiga por defecto). */
 @Component({
   selector: 'app-clasificacion',
-  imports: [RouterLink, Escudo],
+  imports: [RouterLink, Escudo, Insignia],
   templateUrl: './clasificacion.html',
   styleUrl: './clasificacion.css',
 })
@@ -38,6 +39,7 @@ export class Clasificacion implements OnInit {
   private api = inject(ApiService);
 
   competiciones = COMPETICIONES;
+  actual = computed(() => COMPETICIONES.find((c) => c.clave === this.comp()));
   tabla = signal<TablaClasificacion | null>(null);
   cargando = signal(true);
   error = signal('');
