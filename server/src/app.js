@@ -19,6 +19,7 @@ function crearApp() {
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", 'data:'],
         connectSrc: ["'self'"],
+        workerSrc: ["'self'"],
       },
     },
   }));
@@ -27,6 +28,7 @@ function crearApp() {
   app.get('/api/salud', (req, res) => res.json({ ok: true }));
   app.use('/api/escudo', require('./escudos'));
   app.use('/api/futbol', require('./futbol'));
+  app.use('/api/avisos', require('./avisos').router);
   app.use('/api', (req, res) => res.status(404).json({ error: 'No existe' }));
 
   if (fs.existsSync(CARPETA_WEB)) {

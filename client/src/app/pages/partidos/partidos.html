@@ -75,6 +75,8 @@
         }
       }
 
+      @if (hayFavoritos()) { <app-panel-avisos /> }
+
       <!-- Partidos de mis equipos -->
       @if (deMisEquipos().length) {
         <section class="tarjeta competicion mis-equipos">

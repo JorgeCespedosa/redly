@@ -9,6 +9,7 @@ import { Escudo } from '../../shared/escudo';
 import { FilaPartido } from '../../shared/fila-partido';
 import { Insignia } from '../../shared/insignia';
 import { FavoritosService } from '../../core/favoritos.service';
+import { PanelAvisos } from '../../shared/panel-avisos';
 import { diaDe, etiquetaDia, fechaLarga, hace, haEmpezado, hora, hoy, marcadorEstado, sumarDias } from '../../shared/formato';
 
 // Competiciones que se destacan y con qué clasificación enlazan (id de FootApi -> clave).
@@ -18,7 +19,7 @@ const DESTACABLES = [8, 7, 329, 679, 54, 17, 23, 35, 34];
 /** Portada: partidos de un día y un país, con el partido destacado arriba. */
 @Component({
   selector: 'app-partidos',
-  imports: [RouterLink, FilaPartido, Escudo, Insignia, Bandera],
+  imports: [RouterLink, FilaPartido, Escudo, Insignia, Bandera, PanelAvisos],
   templateUrl: './partidos.html',
   styleUrl: './partidos.css',
 })

@@ -6,6 +6,7 @@ import { mensajeError } from '../../core/interceptores';
 import { Escudo } from '../../shared/escudo';
 import { Estrella } from '../../shared/estrella';
 import { FilaPartido } from '../../shared/fila-partido';
+import { PanelAvisos } from '../../shared/panel-avisos';
 import { diaDe, etiquetaDia, hace } from '../../shared/formato';
 
 const NOMBRE_RACHA = { G: 'Ganado', E: 'Empate', P: 'Perdido' } as const;
@@ -13,7 +14,7 @@ const NOMBRE_RACHA = { G: 'Ganado', E: 'Empate', P: 'Perdido' } as const;
 /** Página de un equipo: racha, próximos partidos y últimos resultados. */
 @Component({
   selector: 'app-equipo',
-  imports: [RouterLink, Escudo, Estrella, FilaPartido],
+  imports: [RouterLink, Escudo, Estrella, FilaPartido, PanelAvisos],
   template: `
     <a class="volver" routerLink="/">‹ Partidos</a>
     @if (ficha(); as f) {
@@ -29,6 +30,7 @@ const NOMBRE_RACHA = { G: 'Ganado', E: 'Empate', P: 'Perdido' } as const;
         </div>
         <app-estrella [equipo]="f.equipo" />
       </section>
+      <app-panel-avisos />
 
       @if (f.proximos.length) {
         <section class="tarjeta bloque">

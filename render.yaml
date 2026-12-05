@@ -17,3 +17,7 @@ services:
         sync: false
       - key: FUTBOL_MAX_AL_DIA # consultas a FootApi al día: 45 con el plan gratis (50/día); 14000 con el Pro
         value: "14000"
+      - key: MONGO_URI # MongoDB Atlas (la misma de la porra): guarda las suscripciones a los avisos de gol; se pega a mano en Render
+        sync: false
+      - key: MONGO_DB
+        value: redly
