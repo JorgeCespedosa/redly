@@ -49,7 +49,7 @@
           @for (f of tb.filas; track f.equipo.id ?? f.posicion) {
             <tr [attr.data-zona]="tipoZona(f.zona)" [class.favorito]="fav(f.equipo.id)">
               <td class="pos num">{{ f.posicion }}</td>
-              <td class="eq"><span class="eq-celda"><app-escudo [equipo]="f.equipo" [tamano]="24" /><span class="eq-nombre">{{ f.equipo.nombre }}</span><app-estrella class="estrella-fila" [equipo]="f.equipo" /></span></td>
+              <td class="eq"><span class="eq-celda"><app-escudo [equipo]="f.equipo" [tamano]="24" /><a class="eq-nombre" [routerLink]="['/equipo', f.equipo.id]">{{ f.equipo.nombre }}</a><app-estrella class="estrella-fila" [equipo]="f.equipo" /></span></td>
               <td class="num">{{ f.jugados }}</td>
               <td class="opcional">{{ f.ganados }}</td>
               <td class="opcional">{{ f.empatados }}</td>

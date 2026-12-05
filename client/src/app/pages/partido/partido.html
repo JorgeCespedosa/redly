@@ -16,7 +16,7 @@
     <div class="marcador">
       <div class="lado">
         <app-escudo [equipo]="p.local" [tamano]="76" />
-        <span class="nombre-equipo">{{ p.local.nombre }}</span>
+        <a class="nombre-equipo" [routerLink]="['/equipo', p.local.id]">{{ p.local.nombre }}</a>
         <app-estrella [equipo]="p.local" [clara]="true" />
       </div>
       <div class="centro">
@@ -34,7 +34,7 @@
       </div>
       <div class="lado">
         <app-escudo [equipo]="p.visitante" [tamano]="76" />
-        <span class="nombre-equipo">{{ p.visitante.nombre }}</span>
+        <a class="nombre-equipo" [routerLink]="['/equipo', p.visitante.id]">{{ p.visitante.nombre }}</a>
         <app-estrella [equipo]="p.visitante" [clara]="true" />
       </div>
     </div>
@@ -55,6 +55,7 @@
     @if (canales().length && p.estado !== 'finished') {
       <p class="tv"><span class="tv-icono" aria-hidden="true">📺</span><span class="visualmente-oculto">Dónde verlo:</span>{{ canales().join(' · ') }}</p>
     }
+    <button type="button" class="compartir" (click)="compartir()">{{ copiado() ? '¡Enlace copiado!' : 'Compartir' }}</button>
   </section>
 
   <!-- Pestañas -->

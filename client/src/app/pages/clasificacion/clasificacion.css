@@ -59,3 +59,5 @@ tr.favorito td { background: rgba(245, 179, 1, 0.09); }
 .estrella-fila { opacity: 0; transition: opacity 0.15s; }
 tr:hover .estrella-fila, tr.favorito .estrella-fila, .estrella-fila:focus-within { opacity: 1; }
 @media (hover: none) { .estrella-fila { opacity: 0.55; } tr.favorito .estrella-fila { opacity: 1; } }
+a.eq-nombre { color: inherit; text-decoration: none; }
+a.eq-nombre:hover { text-decoration: underline; }

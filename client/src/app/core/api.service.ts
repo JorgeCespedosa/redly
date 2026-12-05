@@ -91,6 +91,13 @@ export interface TablaClasificacion extends Respuesta {
   tablas: { nombre: string; filas: FilaClasificacion[] }[];
 }
 
+export interface FichaEquipo extends Respuesta {
+  equipo: Equipo;
+  racha: ('G' | 'E' | 'P')[];
+  ultimos: PartidoResumen[];
+  proximos: PartidoResumen[];
+}
+
 export const PAISES = [
   { clave: 'espana', nombre: 'España' },
   { clave: 'cyl', nombre: 'Castilla y León' },
@@ -139,6 +146,9 @@ export class ApiService {
   }
   alineaciones(id: number, vivo: boolean) {
     return this.get<Alineaciones>(`/api/futbol/partido/${id}/alineaciones?vivo=${vivo ? 1 : 0}`);
+  }
+  equipo(id: number) {
+    return this.get<FichaEquipo>(`/api/futbol/equipo/${id}`);
   }
   tv(id: number) {
     return this.get<{ canales: { id: number | null; nombre: string }[] }>(`/api/futbol/partido/${id}/tv`);

@@ -147,6 +147,22 @@ export class Partido implements OnInit, OnDestroy {
     clearInterval(this.refresco);
   }
 
+  /** Comparte el marcador (menú del móvil) o copia el enlace si el navegador no puede. */
+  copiado = signal(false);
+  async compartir() {
+    const p = this.p();
+    if (!p) return;
+    const marcador = this.empezado() ? `${p.local.nombre} ${p.golesLocal}-${p.golesVisitante} ${p.visitante.nombre}` : `${p.local.nombre} - ${p.visitante.nombre}`;
+    const texto = this.vivo() ? `🔴 ${marcador} (en directo)` : marcador;
+    const url = location.href;
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Redly', text: texto, url }); return; }
+      await navigator.clipboard.writeText(`${texto} · ${url}`);
+      this.copiado.set(true);
+      setTimeout(() => this.copiado.set(false), 2500);
+    } catch { /* cancelado */ }
+  }
+
   /** Canales de TV en España (si se saben). Se pide una vez al abrir el partido. */
   canales = signal<string[]>([]);
   private async cargarTv() {

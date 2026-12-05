@@ -304,6 +304,30 @@ router.get('/partido/:id/tv', async (req, res) => {
   enviar(res, r, { canales: canales.filter((c) => !/\(bar\)/i.test(c.nombre)) });
 });
 
+// Página de un equipo: últimos resultados y próximos partidos (2 consultas, 30 min de caché;
+// si tiene un partido en juego, se refresca como un directo).
+router.get('/equipo/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) throw new ErrorFutbol('Equipo no encontrado', 404);
+  const ttlEquipo = (d) => ((d?.events ?? []).some((e) => e.status?.type === 'inprogress') ? SEG.vivo : 1800);
+  const [prox, ult] = await Promise.all([
+    obtener(`/api/team/${id}/matches/next/0`, ttlEquipo),
+    obtener(`/api/team/${id}/matches/previous/0`, ttlEquipo),
+  ]);
+  const proximos = (prox.datos?.events ?? []).map(partido).sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0)).slice(0, 6);
+  const ultimos = (ult.datos?.events ?? []).map(partido).sort((a, b) => (b.inicio ?? 0) - (a.inicio ?? 0)).slice(0, 8);
+  const cualquiera = [...ultimos, ...proximos][0];
+  if (!cualquiera) throw new ErrorFutbol('No hay partidos de este equipo', 404);
+  const datosEquipo = cualquiera.local.id === id ? cualquiera.local : cualquiera.visitante;
+  // Racha: G/E/P de los últimos 5 terminados, del más reciente al más antiguo.
+  const racha = ultimos.filter((p) => p.estado === 'finished').slice(0, 5).map((p) => {
+    const propios = p.local.id === id ? p.golesLocal : p.golesVisitante;
+    const ajenos = p.local.id === id ? p.golesVisitante : p.golesLocal;
+    return propios > ajenos ? 'G' : propios < ajenos ? 'P' : 'E';
+  });
+  enviar(res, prox, { equipo: datosEquipo, racha, ultimos, proximos });
+});
+
 // Clasificación de una competición (temporada actual).
 router.get('/clasificacion/:comp', async (req, res) => {
   const comp = COMPETICIONES[req.params.comp];
