@@ -1,4 +1,6 @@
-import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Estrella } from '../../shared/estrella';
+import { Component, OnDestroy, OnInit, computed, effect, inject, input, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { Alineaciones, ApiService, Estadisticas, FichaPartido, Incidencia, Jugador } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
@@ -39,7 +41,7 @@ function apellido(n: string): string {
 /** Ficha de un partido: marcador, goles/tarjetas/cambios, estadísticas y alineaciones. */
 @Component({
   selector: 'app-partido',
-  imports: [RouterLink, Escudo, Insignia],
+  imports: [RouterLink, Escudo, Insignia, Estrella],
   templateUrl: './partido.html',
   styleUrl: './partido.css',
 })
@@ -96,9 +98,9 @@ export class Partido implements OnInit, OnDestroy {
     return v.toLowerCase() === this.colorLocal().toLowerCase() ? '#cc0a1e' : v;
   });
   // Barras de estadísticas: un color muy claro (p. ej. blanco) no se vería, así que pasa a tinta oscura.
-  barraLocal = computed(() => (esClaro(this.colorLocal()) ? '#12151c' : this.colorLocal()));
+  barraLocal = computed(() => (esClaro(this.colorLocal()) ? '#6e6e78' : this.colorLocal()));
   barraVisitante = computed(() => {
-    const v = esClaro(this.colorVisitante()) ? '#12151c' : this.colorVisitante();
+    const v = esClaro(this.colorVisitante()) ? '#6e6e78' : this.colorVisitante();
     return v.toLowerCase() === this.barraLocal().toLowerCase() ? '#cc0a1e' : v;
   });
   textoSobre = textoSobre;
@@ -116,6 +118,17 @@ export class Partido implements OnInit, OnDestroy {
   // Línea de tiempo: de lo más reciente a lo más antiguo, sin los marcadores de periodo vacíos.
   eventos = computed(() => (this.ficha()?.incidencias ?? []).filter((i) =>
     ['goal', 'card', 'substitution', 'period', 'varDecision', 'inGamePenalty'].includes(i.tipo)));
+
+  private titulo = inject(Title);
+  constructor() {
+    // Título de la pestaña del navegador: "Real Madrid 1-0 Atlético · Redly".
+    effect(() => {
+      const p = this.p();
+      if (!p) return;
+      const centro = this.empezado() ? ` ${p.golesLocal}-${p.golesVisitante} ` : ' - ';
+      this.titulo.setTitle(`${this.vivo() ? '🔴 ' : ''}${p.local.nombre}${centro}${p.visitante.nombre} · Redly`);
+    });
+  }
 
   ngOnInit() {
     this.cargar();

@@ -17,6 +17,7 @@
       <div class="lado">
         <app-escudo [equipo]="p.local" [tamano]="76" />
         <span class="nombre-equipo">{{ p.local.nombre }}</span>
+        <app-estrella [equipo]="p.local" [clara]="true" />
       </div>
       <div class="centro">
         @if (empezado()) {
@@ -34,6 +35,7 @@
       <div class="lado">
         <app-escudo [equipo]="p.visitante" [tamano]="76" />
         <span class="nombre-equipo">{{ p.visitante.nombre }}</span>
+        <app-estrella [equipo]="p.visitante" [clara]="true" />
       </div>
     </div>
 

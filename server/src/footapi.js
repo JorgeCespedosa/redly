@@ -9,6 +9,10 @@ const config = require('./config');
 const cache = new Map(); // ruta -> { hora, datos }
 const enCurso = new Map(); // ruta -> promesa (evita pedir lo mismo dos veces a la vez)
 let cupo = { dia: '', usadas: 0 };
+// Si RapidAPI dice que no queda cupo, se deja de preguntar un rato (no el día entero):
+// así, si se cambia de plan o se renueva, la web se recupera sola sin redesplegar.
+const ESPERA_SIN_CUPO = 10 * 60_000;
+let sinCupoHasta = 0;
 
 class ErrorFutbol extends Error {
   constructor(mensaje, estado = 502) {
@@ -38,7 +42,7 @@ function factorAhorro() {
 
 async function pedir(ruta) {
   if (!config.rapidapiKey) throw new ErrorFutbol('Los datos de fútbol todavía no están activados.', 503);
-  if (usadasHoy() >= config.maxConsultasDia) throw new ErrorFutbol('cupo', 429);
+  if (usadasHoy() >= config.maxConsultasDia || Date.now() < sinCupoHasta) throw new ErrorFutbol('cupo', 429);
   cupo.usadas++;
   const base = config.footapiUrl || `https://${config.footapiHost}`;
   let r;
@@ -56,7 +60,7 @@ async function pedir(ruta) {
     const texto = await r.text().catch(() => '');
     console.error('FootApi', ruta, r.status, texto.slice(0, 200));
     if (r.status === 429) {
-      cupo.usadas = config.maxConsultasDia; // el proveedor dice que no hay más: no insistir hoy
+      sinCupoHasta = Date.now() + ESPERA_SIN_CUPO; // el proveedor dice que no hay más: no insistir en un rato
       throw new ErrorFutbol('cupo', 429);
     }
     if (r.status === 401 || r.status === 403) throw new ErrorFutbol('La clave de los datos de fútbol no es válida.', 503);
@@ -90,14 +94,14 @@ async function obtener(ruta, ttl) {
     // Mejor datos de hace un rato que una página vacía.
     if (guardado) return { ...guardado, viejo: true };
     if (err.estado === 429) {
-      throw new ErrorFutbol('Hoy se han agotado las consultas de datos. Vuelve a probar más tarde.', 429);
+      throw new ErrorFutbol('Ahora mismo no hay datos disponibles. Vuelve a probar en unos minutos.', 429);
     }
     throw err;
   }
 }
 
 function estadoCupo() {
-  return { usadas: usadasHoy(), maximo: config.maxConsultasDia, enCache: cache.size };
+  return { usadas: usadasHoy(), maximo: config.maxConsultasDia, enCache: cache.size, sinCupoHasta: sinCupoHasta > Date.now() ? new Date(sinCupoHasta).toISOString() : null };
 }
 
 module.exports = { obtener, estadoCupo, ErrorFutbol };

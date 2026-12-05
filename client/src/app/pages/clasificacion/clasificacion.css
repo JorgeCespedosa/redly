@@ -15,7 +15,7 @@ td.num { font-size: 1.08rem; font-weight: 600; }
 tbody tr:hover { background: var(--hover); }
 .pos { width: 44px; font-weight: 800; color: var(--suave); position: relative; }
 .eq { text-align: left; }
-.eq-celda { display: inline-flex; align-items: center; gap: 10px; }
+.eq-celda { display: inline-flex; align-items: center; gap: 8px; }
 .eq-nombre { font-weight: 700; white-space: nowrap; }
 td.pts { font-size: 1.25rem; font-weight: 800; padding-right: 16px; }
 th.pts { padding-right: 16px; }
@@ -53,3 +53,9 @@ tr[data-zona='descenso'] td.pos { color: var(--rojo); }
 .etiqueta-dia { margin-left: auto; font-family: var(--marcador); font-weight: 800; text-transform: uppercase; font-size: 0.8rem;
   letter-spacing: 0.06em; padding: 3px 10px; border-radius: 999px; background: var(--noche); color: #fff; }
 .etiqueta-dia.es-hoy { background: var(--rojo); }
+
+/* Equipos favoritos */
+tr.favorito td { background: rgba(245, 179, 1, 0.09); }
+.estrella-fila { opacity: 0; transition: opacity 0.15s; }
+tr:hover .estrella-fila, tr.favorito .estrella-fila, .estrella-fila:focus-within { opacity: 1; }
+@media (hover: none) { .estrella-fila { opacity: 0.55; } tr.favorito .estrella-fila { opacity: 1; } }

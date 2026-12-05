@@ -1,5 +1,6 @@
 import { Component, DestroyRef, OnDestroy, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService, COMPETICIONES, Jornada, PAISES, PartidoResumen, TablaClasificacion } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
@@ -7,6 +8,7 @@ import { Bandera } from '../../shared/bandera';
 import { Escudo } from '../../shared/escudo';
 import { FilaPartido } from '../../shared/fila-partido';
 import { Insignia } from '../../shared/insignia';
+import { FavoritosService } from '../../core/favoritos.service';
 import { diaDe, etiquetaDia, fechaLarga, hace, haEmpezado, hora, hoy, marcadorEstado, sumarDias } from '../../shared/formato';
 
 // Competiciones que se destacan y con qué clasificación enlazan (id de FootApi -> clave).
@@ -25,6 +27,8 @@ export class Partidos implements OnInit, OnDestroy {
   private ruta = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private favoritos = inject(FavoritosService);
+  private titulo = inject(Title);
 
   fecha = signal(hoy());
   pais = signal('espana');
@@ -79,6 +83,14 @@ export class Partidos implements OnInit, OnDestroy {
   estadoDestacado = computed(() => (this.destacado() ? marcadorEstado(this.destacado()!, this.ahora()) : null));
   destacadoEmpezado = computed(() => (this.destacado() ? haEmpezado(this.destacado()!) : false));
 
+  // Partidos de los equipos favoritos de este día y país (salen arriba, aparte).
+  deMisEquipos = computed<PartidoResumen[]>(() => {
+    const lista = this.todos().filter((p) => this.favoritos.es(p.local.id) || this.favoritos.es(p.visitante.id));
+    return (this.soloDirecto() ? lista.filter((p) => p.estado === 'inprogress') : lista)
+      .sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0));
+  });
+  hayFavoritos = computed(() => this.favoritos.lista().length > 0);
+
   grupos = computed(() => {
     const c = this.jornada()?.competiciones ?? [];
     if (!this.soloDirecto()) return c;
@@ -99,6 +111,7 @@ export class Partidos implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    this.titulo.setTitle('Redly · Fútbol en directo: resultados, partidos y clasificaciones');
     const q = this.ruta.snapshot.queryParamMap;
     const f = q.get('fecha');
     if (f && /^\d{4}-\d{2}-\d{2}$/.test(f)) this.fecha.set(f);

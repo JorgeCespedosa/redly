@@ -16,4 +16,4 @@ services:
       - key: RAPIDAPI_KEY # clave de RapidAPI (suscripción a FootApi); se pega a mano en Render
         sync: false
       - key: FUTBOL_MAX_AL_DIA # consultas a FootApi al día: 45 con el plan gratis (50/día); 14000 con el Pro
-        value: "45"
+        value: "14000"

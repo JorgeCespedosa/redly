@@ -75,6 +75,17 @@
         }
       }
 
+      <!-- Partidos de mis equipos -->
+      @if (deMisEquipos().length) {
+        <section class="tarjeta competicion mis-equipos">
+          <header class="cabecera-bloque">
+            <span class="icono-fav" aria-hidden="true">★</span>
+            <h2>Tus equipos</h2>
+          </header>
+          @for (p of deMisEquipos(); track p.id) { <app-fila-partido [p]="p" [ahora]="ahora()" /> }
+        </section>
+      }
+
       <!-- Competiciones -->
       @for (g of grupos(); track g.competicion.id ?? g.competicion.nombre) {
         <section class="tarjeta competicion">
@@ -93,6 +104,7 @@
         </div>
       }
       <p class="actualizado">Actualizado {{ hace(j.actualizado) }}@if (esHoy()) { · se actualiza solo }</p>
+      @if (!hayFavoritos()) { <p class="consejo">Abre un partido y toca <span>☆</span> para tener a tu equipo siempre arriba.</p> }
     }
   </div>
 

@@ -10,7 +10,7 @@
 .dias { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 10px; position: relative; }
 .dias::-webkit-scrollbar { display: none; }
 .dia { flex: 1 0 52px; scroll-snap-align: center; flex-direction: column; gap: 0; min-height: 0; padding: 5px 4px; border-radius: 10px;
-  background: var(--papel); border: 1px solid transparent; box-shadow: 0 1px 2px rgba(16, 19, 26, 0.06); }
+  background: var(--papel); border: 1px solid transparent; box-shadow: var(--sombra); }
 .dia:hover { border-color: var(--borde); background: var(--papel); }
 .dia-arriba { font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave); }
 .dia-numero { font-size: 1.3rem; font-weight: 800; line-height: 1.05; }
@@ -32,8 +32,8 @@
 .chip-directo .directo { font-family: var(--marcador); font-size: 1rem; }
 .chip-directo.activo .directo { color: #fff; }
 @media (max-width: 560px) {
-  .filtros { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
-  .chip-directo { align-self: flex-start; }
+  .filtros { gap: 6px; }
+  .chip-directo { order: -1; }
 }
 
 /* Partido destacado: banda de estadio de noche */
@@ -64,6 +64,9 @@
   .destacado-centro { min-width: 86px; }
 }
 
+/* Tus equipos */
+.icono-fav { color: #f5b301; font-size: 1.1rem; line-height: 1; }
+
 /* Competiciones */
 .competicion { overflow: hidden; }
 .aviso { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -82,3 +85,6 @@
 .lista-competiciones a { display: flex; justify-content: space-between; padding: 10px 14px; text-decoration: none; font-weight: 650; }
 .lista-competiciones a:hover { background: var(--hover); color: var(--rojo); }
 .lista-competiciones span { color: var(--borde); }
+
+.consejo { color: var(--suave); font-size: 0.8rem; text-align: center; margin: 6px 0 0; }
+.consejo span { color: #f5b301; }

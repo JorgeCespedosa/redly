@@ -8,7 +8,7 @@
   border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 50%; pointer-events: none; }
 .competicion { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; color: #d4d4da; font-weight: 700; font-size: 0.9rem; }
 .marcador { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-top: 18px; position: relative; z-index: 1; }
-.lado { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; min-width: 0; }
+.lado { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; min-width: 0; }
 .nombre-equipo { font-family: var(--marcador); font-weight: 800; font-size: 1.45rem; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.02; }
 .centro { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 120px; }
 .goles { font-size: 4.2rem; font-weight: 800; line-height: 0.95; color: #f3f5f8; letter-spacing: 0.01em; }

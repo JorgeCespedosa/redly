@@ -1,10 +1,13 @@
 import { Component, OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Title } from '@angular/platform-browser';
 import { ApiService, COMPETICIONES, FilaClasificacion, PartidoResumen, RondasCopa, TablaClasificacion } from '../../core/api.service';
 import { mensajeError } from '../../core/interceptores';
 import { Escudo } from '../../shared/escudo';
 import { FilaPartido } from '../../shared/fila-partido';
 import { Insignia } from '../../shared/insignia';
+import { Estrella } from '../../shared/estrella';
+import { FavoritosService } from '../../core/favoritos.service';
 import { diaDe, etiquetaDia, fechaLarga, hace } from '../../shared/formato';
 
 // Color de la franja según la zona que da FootApi (en inglés).
@@ -31,16 +34,23 @@ const NOMBRES_ZONA: Record<string, string> = {
 /** Clasificación de una competición (LaLiga por defecto). */
 @Component({
   selector: 'app-clasificacion',
-  imports: [RouterLink, Escudo, Insignia, FilaPartido],
+  imports: [RouterLink, Escudo, Insignia, FilaPartido, Estrella],
   templateUrl: './clasificacion.html',
   styleUrl: './clasificacion.css',
 })
 export class Clasificacion implements OnInit {
   comp = input<string>('laliga');
   private api = inject(ApiService);
+  private favoritos = inject(FavoritosService);
+  fav = (id: number | null) => this.favoritos.es(id);
 
   competiciones = COMPETICIONES;
   actual = computed(() => COMPETICIONES.find((c) => c.clave === this.comp()));
+  private titulo = inject(Title);
+  private ponerTitulo = effect(() => {
+    const c = this.actual();
+    if (c) this.titulo.setTitle(`${c.copa ? 'Eliminatorias' : 'Clasificación'} ${c.nombre} · Redly`);
+  });
   tabla = signal<TablaClasificacion | null>(null);
   copa = signal<RondasCopa | null>(null);
   esCopa = computed(() => !!this.actual()?.copa);
