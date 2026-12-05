@@ -17,7 +17,7 @@ function crearApp() {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", 'data:', 'https://crests.football-data.org'],
+        imgSrc: ["'self'", 'data:'],
         connectSrc: ["'self'"],
       },
     },
@@ -25,7 +25,8 @@ function crearApp() {
   app.use(compression());
 
   app.get('/api/salud', (req, res) => res.json({ ok: true }));
-  app.use('/api/porra', require('./porra'));
+  app.use('/api/escudo', require('./escudos'));
+  app.use('/api/futbol', require('./futbol'));
   app.use('/api', (req, res) => res.status(404).json({ error: 'No existe' }));
 
   if (fs.existsSync(CARPETA_WEB)) {

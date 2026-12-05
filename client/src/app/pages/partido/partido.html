@@ -1,0 +1,209 @@
+<a class="volver" routerLink="/">‹ Partidos</a>
+
+@if (cargando()) { <div class="tarjeta"><div class="esqueleto" style="height: 220px"></div></div> }
+@if (error()) {
+  <div class="tarjeta relleno"><p class="error">{{ error() }}</p><button type="button" (click)="cargar()">Volver a probar</button></div>
+}
+
+@if (p(); as p) {
+  <!-- Marcador: banda de estadio -->
+  <section class="estadio" [class.en-juego]="vivo()">
+    <p class="competicion">
+      <app-insignia [id]="p.competicion.id" [nombre]="p.competicion.nombre" />
+      <span>{{ p.competicion.nombre }}@if (p.jornada) { · Jornada {{ p.jornada }} }</span>
+    </p>
+
+    <div class="marcador">
+      <div class="lado">
+        <app-escudo [equipo]="p.local" [tamano]="76" />
+        <span class="nombre-equipo">{{ p.local.nombre }}</span>
+      </div>
+      <div class="centro">
+        @if (empezado()) {
+          <span class="goles num">{{ p.golesLocal }}<span class="separador">:</span>{{ p.golesVisitante }}</span>
+        } @else {
+          <span class="goles num hora">{{ hora(p.inicio) }}</span>
+        }
+        <span class="estado num" [class.directo]="estado()?.vivo">
+          {{ p.estado === 'notstarted' ? diaPartido() : estado()?.texto }}
+        </span>
+        @if (p.descansoLocal !== null && p.estado !== 'notstarted' && p.codigoEstado !== 6) {
+          <span class="descanso num">Descanso {{ p.descansoLocal }}-{{ p.descansoVisitante }}</span>
+        }
+      </div>
+      <div class="lado">
+        <app-escudo [equipo]="p.visitante" [tamano]="76" />
+        <span class="nombre-equipo">{{ p.visitante.nombre }}</span>
+      </div>
+    </div>
+
+    @if (goleadores().local.length || goleadores().visitante.length) {
+      <div class="goleadores">
+        <ul class="izq">@for (g of goleadores().local; track $index) { <li>{{ g }}</li> }</ul>
+        <svg class="balon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M12 6.5l3.6 2.6-1.4 4.2H9.8L8.4 9.1z" fill="#12151c"/><path d="M12 2v4.5M15.6 9.1l4.3-1.4M14.2 13.3l2.7 3.7M9.8 13.3L7.1 17M8.4 9.1L4.1 7.7" stroke="#12151c" stroke-width="1.2" fill="none"/></svg>
+        <ul class="der">@for (g of goleadores().visitante; track $index) { <li>{{ g }}</li> }</ul>
+      </div>
+    }
+
+    <p class="datos">
+      <span class="fecha">{{ fecha() }}</span>
+      @if (p.estadio) { <span>· {{ p.estadio }}</span> }
+      @if (p.arbitro) { <span>· Árbitro: {{ p.arbitro }}</span> }
+    </p>
+  </section>
+
+  <!-- Pestañas -->
+  <div class="tarjeta contenido">
+    <nav class="pestanas" aria-label="Información del partido">
+      <button type="button" class="pestana" [class.activo]="pestana() === 'resumen'" (click)="elegir('resumen')">Resumen</button>
+      <button type="button" class="pestana" [class.activo]="pestana() === 'estadisticas'" (click)="elegir('estadisticas')">Estadísticas</button>
+      <button type="button" class="pestana" [class.activo]="pestana() === 'alineaciones'" (click)="elegir('alineaciones')">Alineaciones</button>
+    </nav>
+
+    @if (cargandoPestana()) { <div class="esqueleto"></div><div class="esqueleto"></div> }
+    @if (errorPestana()) { <p class="error espaciado">{{ errorPestana() }}</p> }
+
+    @switch (pestana()) {
+      <!-- Resumen: cronología. Local a la izquierda, visitante a la derecha, minuto en el centro -->
+      @case ('resumen') {
+        @if (!eventos().length) {
+          <p class="vacio">{{ p.estado === 'notstarted' ? 'El partido aún no ha empezado.' : 'Todavía no hay jugadas destacadas.' }}</p>
+        } @else {
+          <ol class="cronologia">
+            @for (i of eventos(); track $index) {
+              @if (i.tipo === 'period') {
+                <li class="periodo"><span>{{ textoPeriodo(i) }}</span>@if (i.marcador) { <strong class="num">{{ i.marcador }}</strong> }</li>
+              } @else {
+                <li class="evento" [class.es-local]="i.local !== false" [class.es-gol]="i.tipo === 'goal'">
+                  <div class="lado-evento">
+                    <span class="icono" aria-hidden="true">
+                      @switch (i.tipo) {
+                        @case ('goal') { <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff" stroke="#12151c" stroke-width="1.5"/><path d="M12 7l3.3 2.4-1.3 3.9h-4l-1.3-3.9z" fill="#12151c"/></svg> }
+                        @case ('card') { <span class="tarjeta-icono" [class.roja]="i.clase === 'red' || i.clase === 'yellowRed'"></span> }
+                        @case ('substitution') {
+                          <svg viewBox="0 0 24 24"><path d="M7 14V5m0 0L4 8m3-3l3 3" stroke="#14794a" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M17 10v9m0 0l-3-3m3 3l3-3" stroke="#cc0a1e" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+                        }
+                        @default { <span class="var">VAR</span> }
+                      }
+                    </span>
+                    <span class="texto">
+                      @switch (i.tipo) {
+                        @case ('goal') {
+                          <strong>{{ i.jugador }}</strong>@if (i.marcador) { <span class="parcial num">{{ i.marcador }}</span> }
+                          @if (i.clase === 'penalty') { <span class="suave">De penalti</span> }
+                          @if (i.clase === 'ownGoal') { <span class="suave">En propia puerta</span> }
+                          @if (i.asistencia) { <span class="suave">Asistencia de {{ i.asistencia }}</span> }
+                        }
+                        @case ('card') {
+                          <strong>{{ i.jugador }}</strong>
+                          <span class="suave">{{ i.clase === 'red' ? 'Tarjeta roja' : i.clase === 'yellowRed' ? 'Segunda amarilla' : 'Tarjeta amarilla' }}</span>
+                        }
+                        @case ('substitution') {
+                          <strong class="entra">{{ i.entra }}</strong><span class="sale">{{ i.sale }}</span>
+                        }
+                        @case ('varDecision') { <strong>Revisión del VAR</strong>@if (i.jugador) { <span class="suave">{{ i.jugador }}</span> } }
+                        @default { <strong>{{ i.jugador || 'Penalti' }}</strong>@if (i.clase === 'missed') { <span class="suave">Penalti fallado</span> } }
+                      }
+                    </span>
+                  </div>
+                  <span class="minuto num">{{ minuto(i) }}</span>
+                  <div class="lado-vacio"></div>
+                </li>
+              }
+            }
+          </ol>
+        }
+      }
+
+      <!-- Estadísticas: barras enfrentadas con el color de cada equipo -->
+      @case ('estadisticas') {
+        @if (stats(); as s) {
+          @if (!s.estadisticas.length) {
+            <p class="vacio">Todavía no hay estadísticas de este partido.</p>
+          } @else {
+            <div class="estadisticas" [style.--color-local]="barraLocal()" [style.--color-visitante]="barraVisitante()">
+              <div class="leyenda-stats">
+                <span><app-escudo [equipo]="p.local" [tamano]="20" />{{ p.local.nombre }}</span>
+                <span>{{ p.visitante.nombre }}<app-escudo [equipo]="p.visitante" [tamano]="20" /></span>
+              </div>
+              @for (e of s.estadisticas; track e.nombre) {
+                <div class="stat">
+                  <div class="stat-valores">
+                    <strong class="num" [class.mejor]="e.valorLocal > e.valorVisitante">{{ e.local }}</strong>
+                    <span>{{ e.nombre }}</span>
+                    <strong class="num" [class.mejor]="e.valorVisitante > e.valorLocal">{{ e.visitante }}</strong>
+                  </div>
+                  <div class="barras">
+                    <span class="mitad izq"><span class="barra local" [style.width.%]="parte(e.valorLocal, e.valorVisitante)"></span></span>
+                    <span class="mitad"><span class="barra visitante" [style.width.%]="100 - parte(e.valorLocal, e.valorVisitante)"></span></span>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+      }
+
+      <!-- Alineaciones: sobre el campo -->
+      @case ('alineaciones') {
+        @if (lineas(); as l) {
+          @if (!l.local.titulares.length && !l.visitante.titulares.length) {
+            <p class="vacio">Las alineaciones se publican aproximadamente una hora antes del partido.</p>
+          } @else {
+            <div class="alineacion-cabecera">
+              <span><app-escudo [equipo]="p.local" [tamano]="22" /> {{ p.local.nombre }} <b class="num">{{ l.local.formacion }}</b></span>
+              @if (!l.confirmadas) { <span class="probable">Probables</span> }
+            </div>
+
+            @if (campo(); as c) {
+              <div class="campo" role="img" [attr.aria-label]="'Alineaciones de ' + p.local.nombre + ' y ' + p.visitante.nombre + ' sobre el campo'">
+                <div class="lineas" aria-hidden="true"><span class="area arriba"></span><span class="area abajo"></span><span class="centro-campo"></span></div>
+                @for (f of c.local; track $index) {
+                  <span class="jugador" [style.left.%]="f.x" [style.top.%]="f.y">
+                    <span class="dorsal num" [style.background]="colorLocal()" [style.color]="textoSobre(colorLocal())" [class.claro]="esClaro(colorLocal())">{{ f.jugador.dorsal ?? '' }}</span>
+                    <span class="apellido">{{ apellido(f.jugador.nombre) }}</span>
+                  </span>
+                }
+                @for (f of c.visitante; track $index) {
+                  <span class="jugador" [style.left.%]="f.x" [style.top.%]="f.y">
+                    <span class="dorsal num" [style.background]="colorVisitante()" [style.color]="textoSobre(colorVisitante())" [class.claro]="esClaro(colorVisitante())">{{ f.jugador.dorsal ?? '' }}</span>
+                    <span class="apellido">{{ apellido(f.jugador.nombre) }}</span>
+                  </span>
+                }
+              </div>
+            }
+
+            <div class="alineacion-cabecera abajo">
+              <span><app-escudo [equipo]="p.visitante" [tamano]="22" /> {{ p.visitante.nombre }} <b class="num">{{ l.visitante.formacion }}</b></span>
+            </div>
+
+            <div class="plantillas">
+              @for (lado of [{ eq: p.local, a: l.local }, { eq: p.visitante, a: l.visitante }]; track $index) {
+                <section>
+                  <h3>{{ lado.eq.nombre }}</h3>
+                  @if (!campo()) {
+                    <ul class="jugadores">
+                      @for (j of lado.a.titulares; track $index) {
+                        <li><span class="d num">{{ j.dorsal ?? '' }}</span>{{ j.nombre }}@if (j.capitan) { <span class="cap">C</span> }<span class="pos">{{ posicion(j.posicion) }}</span></li>
+                      }
+                    </ul>
+                  }
+                  @if (lado.a.suplentes.length) {
+                    <p class="subtitulo-suplentes">Suplentes</p>
+                    <ul class="jugadores suplentes">
+                      @for (j of lado.a.suplentes; track $index) {
+                        <li><span class="d num">{{ j.dorsal ?? '' }}</span>{{ j.nombre }}<span class="pos">{{ posicion(j.posicion) }}</span></li>
+                      }
+                    </ul>
+                  }
+                </section>
+              }
+            </div>
+          }
+        }
+      }
+    }
+  </div>
+
+  <p class="actualizado">Actualizado {{ hace(ficha()!.actualizado) }}@if (vivo()) { · se actualiza solo cada minuto }</p>
+}

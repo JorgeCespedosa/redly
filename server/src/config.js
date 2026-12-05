@@ -1,16 +1,13 @@
 // Toda la configuración sale de variables de entorno (en Render: servicio redly → Environment).
 const config = {
   puerto: Number(process.env.PORT) || 3000,
-  // Clave gratuita de football-data.org (https://www.football-data.org/client/register).
-  footballDataToken: process.env.FOOTBALL_DATA_TOKEN || '',
+  // Clave de RapidAPI (la misma sirve para todas las APIs a las que estés suscrito).
+  rapidapiKey: process.env.RAPIDAPI_KEY || '',
+  footapiHost: process.env.FOOTAPI_HOST || 'footapi7.p.rapidapi.com',
   // Solo para pruebas en local contra una API de mentira.
-  footballDataUrl: process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org',
-  // Plan gratuito: 10 consultas por minuto. Dejamos margen.
-  maxConsultasMinuto: Number(process.env.FOOTBALL_DATA_POR_MINUTO) || 8,
-  // MongoDB Atlas (la misma cadena de conexión de siempre). Sin ella, todo se guarda en memoria
-  // y se pierde al reiniciar: sirve para probar en local, no para producción.
-  mongoUri: process.env.MONGO_URI || '',
-  mongoDb: process.env.MONGO_DB || 'porra',
+  footapiUrl: process.env.FOOTAPI_URL || '',
+  // Tope de consultas a FootApi al día. Plan gratuito: 50/día (dejamos margen). Plan Pro: 15.000/día.
+  maxConsultasDia: Number(process.env.FUTBOL_MAX_AL_DIA) || 45,
 };
 
 module.exports = config;

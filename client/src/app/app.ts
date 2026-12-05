@@ -12,7 +12,9 @@ import { PieLegal } from './shared/pie-legal';
           <img src="logo-claro.svg" alt="Redly" width="86" height="30" />
         </a>
         <nav class="menu" aria-label="Secciones">
-          <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Mis porras</a>
+          <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Partidos</a>
+          <a routerLink="/" [queryParams]="{ vivo: 1 }" class="en-vivo"><span class="largo">En directo</span><span class="corto">Directo</span></a>
+          <a routerLink="/clasificacion" routerLinkActive="activo"><span class="largo">Clasificaciones</span><span class="corto">Tablas</span></a>
         </nav>
       </div>
     </header>
@@ -20,7 +22,7 @@ import { PieLegal } from './shared/pie-legal';
     <footer class="pie">
       <div class="interior">
         <img src="logo-claro.svg" alt="Redly" width="64" height="22" />
-        <span>La porra de fútbol con tus amigos · Datos: football-data.org</span>
+        <span>Fútbol en directo · Datos: FootApi</span>
         <app-pie-legal />
       </div>
     </footer>
@@ -35,11 +37,16 @@ import { PieLegal } from './shared/pie-legal';
     .menu a:hover { color: #fff; }
     .menu a.activo { color: #fff; }
     .menu a.activo::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--rojo); }
+    .en-vivo { display: inline-flex; align-items: center; gap: 7px; }
+    .en-vivo::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--rojo-claro); }
+    .corto { display: none; }
     @media (max-width: 560px) {
       .interior { gap: 6px; padding: 0 10px; }
       .marca img { height: 22px; }
       .menu { margin-left: auto; }
       .menu a { padding: 16px 7px; font-size: 0.98rem; }
+      .largo { display: none; }
+      .corto { display: inline; }
     }
     main { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; min-height: 70vh; }
     @media (max-width: 560px) { main { padding: 12px 10px 32px; } }

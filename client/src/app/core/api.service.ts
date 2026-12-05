@@ -1,116 +1,148 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { Sesiones } from './sesiones';
 
 export interface Equipo {
   id: number | null;
   nombre: string;
+  nombreLargo: string;
   codigo: string;
-  escudo: string | null;
+  color: string | null;
+  colorSecundario?: string | null;
+  colorTexto: string | null;
 }
 
-export interface Competicion {
-  codigo: string;
-  nombre: string;
-}
-
-export interface Grupo {
-  codigo: string;
-  nombre: string;
-  competicion: Competicion;
-}
-
-export interface Alta {
-  grupo: Grupo;
-  miembro: { id: string; apodo: string };
-  token: string;
-}
-
-export interface InfoGrupo {
-  grupo: Grupo;
-  personas: number;
-  yo: { id: string; apodo: string } | null;
-}
-
-export interface Pronostico {
-  local: number;
-  visitante: number;
-  puntos: number | null;
-}
-
-export interface PartidoPorra {
+export interface PartidoResumen {
   id: number;
+  competicion: { id: number | null; nombre: string; pais: string };
   inicio: number | null;
-  estado: 'pendiente' | 'jugando' | 'terminado' | 'aplazado' | 'cancelado';
-  ronda: string;
-  nombreRonda: string;
+  estado: string; // notstarted | inprogress | finished | postponed | canceled…
+  codigoEstado: number | null;
+  textoEstado: string;
+  inicioPeriodo: number | null;
   local: Equipo;
   visitante: Equipo;
-  goles: { local: number | null; visitante: number | null };
-  bloqueado: boolean;
-  mio: Pronostico | null;
-  otros: (Pronostico & { apodo: string })[];
-  pronosticados: number;
+  golesLocal: number | null;
+  golesVisitante: number | null;
+  descansoLocal: number | null;
+  descansoVisitante: number | null;
+  jornada: number | null;
+  estadio: string | null;
+  arbitro: string | null;
 }
 
-export interface Ronda {
-  rondas: { clave: string; nombre: string }[];
-  ronda: string;
-  actual: string;
-  personas: number;
-  partidos: PartidoPorra[];
+interface Respuesta {
   actualizado: string;
+  datosViejos: boolean;
 }
 
-export interface FilaRanking {
-  id: string;
-  apodo: string;
-  puntos: number;
-  exactos: number;
-  signos: number;
-  jugados: number;
+export interface Jornada extends Respuesta {
+  fecha: string;
+  enVivo: boolean;
+  total: number;
+  competiciones: { competicion: PartidoResumen['competicion']; partidos: PartidoResumen[] }[];
+}
+
+export interface Incidencia {
+  tipo: string;
+  clase: string | null;
+  minuto: number | null;
+  añadido: number | null;
+  local: boolean | null;
+  jugador: string | null;
+  asistencia: string | null;
+  entra: string | null;
+  sale: string | null;
+  marcador: string | null;
+  texto: string | null;
+}
+
+export interface FichaPartido extends Respuesta {
+  partido: PartidoResumen;
+  incidencias: Incidencia[];
+}
+
+export interface Estadisticas extends Respuesta {
+  estadisticas: { nombre: string; local: string; visitante: string; valorLocal: number; valorVisitante: number }[];
+}
+
+export interface Jugador { nombre: string; dorsal: number | null; posicion: string; suplente: boolean; capitan: boolean }
+export interface Alineaciones extends Respuesta {
+  confirmadas: boolean;
+  local: { formacion: string | null; titulares: Jugador[]; suplentes: Jugador[] };
+  visitante: { formacion: string | null; titulares: Jugador[]; suplentes: Jugador[] };
+}
+
+export interface FilaClasificacion {
   posicion: number;
-  yo: boolean;
+  equipo: Equipo;
+  jugados: number;
+  ganados: number;
+  empatados: number;
+  perdidos: number;
+  favor: number;
+  contra: number;
+  puntos: number;
+  zona: string | null;
+}
+export interface TablaClasificacion extends Respuesta {
+  competicion: string;
+  temporada: string;
+  tablas: { nombre: string; filas: FilaClasificacion[] }[];
 }
 
-export interface Ranking {
-  grupo: Grupo;
-  filas: FilaRanking[];
-  reglas: { exacto: number; signo: number };
+export const PAISES = [
+  { clave: 'espana', nombre: 'España' },
+  { clave: 'europa', nombre: 'Europa' },
+  { clave: 'inglaterra', nombre: 'Inglaterra' },
+  { clave: 'italia', nombre: 'Italia' },
+  { clave: 'alemania', nombre: 'Alemania' },
+  { clave: 'francia', nombre: 'Francia' },
+];
+
+export interface RondasCopa extends Respuesta {
+  competicion: string;
+  temporada: string;
+  rondas: { indice: number; nombre: string }[];
+  actual: number;
+  ronda: number;
+  enVivo: boolean;
+  partidos: PartidoResumen[];
 }
+
+// copa: true = eliminatorias (se ve por rondas, no hay tabla).
+export const COMPETICIONES: { clave: string; id: number; nombre: string; copa?: boolean }[] = [
+  { clave: 'laliga', id: 8, nombre: 'LaLiga' },
+  { clave: 'copa', id: 329, nombre: 'Copa del Rey', copa: true },
+  { clave: 'champions', id: 7, nombre: 'Champions' },
+  { clave: 'hypermotion', id: 54, nombre: 'Hypermotion' },
+  { clave: 'premier', id: 17, nombre: 'Premier' },
+  { clave: 'seriea', id: 23, nombre: 'Serie A' },
+  { clave: 'bundesliga', id: 35, nombre: 'Bundesliga' },
+  { clave: 'ligue1', id: 34, nombre: 'Ligue 1' },
+];
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private http = inject(HttpClient);
-  private sesiones = inject(Sesiones);
+  private get = <T>(url: string) => firstValueFrom(this.http.get<T>(url));
 
-  private opciones(codigo: string) {
-    const token = this.sesiones.token(codigo);
-    return token ? { headers: new HttpHeaders({ Authorization: `Bearer ${token}` }) } : {};
+  partidos(fecha: string, pais: string) {
+    return this.get<Jornada>(`/api/futbol/partidos?fecha=${fecha}&pais=${pais}`);
   }
-
-  competiciones() {
-    return firstValueFrom(this.http.get<Competicion[]>('/api/porra/competiciones'));
+  partido(id: number) {
+    return this.get<FichaPartido>(`/api/futbol/partido/${id}`);
   }
-  crearGrupo(datos: { nombre: string; competicion: string; apodo: string }) {
-    return firstValueFrom(this.http.post<Alta>('/api/porra/grupos', datos));
+  estadisticas(id: number, vivo: boolean) {
+    return this.get<Estadisticas>(`/api/futbol/partido/${id}/estadisticas?vivo=${vivo ? 1 : 0}`);
   }
-  grupo(codigo: string) {
-    return firstValueFrom(this.http.get<InfoGrupo>(`/api/porra/grupos/${codigo}`, this.opciones(codigo)));
+  alineaciones(id: number, vivo: boolean) {
+    return this.get<Alineaciones>(`/api/futbol/partido/${id}/alineaciones?vivo=${vivo ? 1 : 0}`);
   }
-  unirse(codigo: string, apodo: string) {
-    return firstValueFrom(this.http.post<Alta>(`/api/porra/grupos/${codigo}/unirse`, { apodo }));
+  clasificacion(comp: string) {
+    return this.get<TablaClasificacion>(`/api/futbol/clasificacion/${comp}`);
   }
-  ronda(codigo: string, ronda?: string) {
-    const q = ronda ? `?r=${encodeURIComponent(ronda)}` : '';
-    return firstValueFrom(this.http.get<Ronda>(`/api/porra/grupos/${codigo}/ronda${q}`, this.opciones(codigo)));
-  }
-  pronosticar(codigo: string, partido: number, local: number, visitante: number) {
-    return firstValueFrom(this.http.put<{ ok: boolean }>(
-      `/api/porra/grupos/${codigo}/pronosticos`, { partido, local, visitante }, this.opciones(codigo)));
-  }
-  clasificacion(codigo: string) {
-    return firstValueFrom(this.http.get<Ranking>(`/api/porra/grupos/${codigo}/clasificacion`, this.opciones(codigo)));
+  copa(comp: string, ronda?: number) {
+    return this.get<RondasCopa>(`/api/futbol/copa/${comp}${ronda != null ? `?ronda=${ronda}` : ''}`);
   }
 }

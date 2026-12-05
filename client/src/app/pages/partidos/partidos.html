@@ -1,0 +1,135 @@
+<div class="disposicion">
+  <div class="columna">
+    <!-- Días -->
+    <nav class="dias" aria-label="Elegir día">
+      @for (d of dias(); track d.fecha) {
+        <button type="button" class="dia" [class.activo]="d.fecha === fecha()" [class.hoy]="d.arriba === 'Hoy'" (click)="elegirDia(d.fecha)"
+                [attr.aria-label]="fechaLarga(d.fecha)">
+          <span class="dia-arriba">{{ d.arriba }}</span>
+          <span class="dia-numero num">{{ d.numero }}</span>
+          <span class="dia-mes">{{ d.mes }}</span>
+        </button>
+      }
+    </nav>
+
+    <!-- País y directo -->
+    <div class="filtros">
+      <nav class="chips" aria-label="Elegir país">
+        @for (p of paises; track p.clave) {
+          <button type="button" class="chip" [class.activo]="p.clave === pais()" (click)="elegirPais(p.clave)">
+            <app-bandera [pais]="p.clave" />{{ p.nombre }}
+          </button>
+        }
+      </nav>
+      @if (esHoy()) {
+        <button type="button" class="chip chip-directo" [class.activo]="soloDirecto()" (click)="alternarDirecto()" [attr.aria-pressed]="soloDirecto()">
+          @if (enDirecto().length) { <span class="directo">{{ enDirecto().length }}</span> } En directo
+        </button>
+      }
+    </div>
+
+    <!-- Qué día se está viendo, siempre a la vista -->
+    <h1 class="titulo-dia">
+      <span class="fecha-larga">{{ fechaLarga(fecha()) }}</span>
+      @if (etiquetaFecha() === 'Hoy' || etiquetaFecha() === 'Mañana' || etiquetaFecha() === 'Ayer') {
+        <span class="etiqueta-dia" [class.es-hoy]="esHoy()">{{ etiquetaFecha() }}</span>
+      }
+    </h1>
+
+    @if (error()) {
+      <div class="tarjeta relleno aviso"><p class="error">{{ error() }}</p><button type="button" (click)="cargar()">Volver a probar</button></div>
+    }
+
+    @if (cargando()) {
+      <div class="tarjeta" aria-hidden="true"><div class="esqueleto alto"></div></div>
+      <div class="tarjeta" aria-hidden="true"><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div></div>
+      <p class="visualmente-oculto" aria-live="polite">Cargando partidos…</p>
+    }
+
+    @if (jornada(); as j) {
+      <!-- Partido destacado -->
+      @if (destacado(); as d) {
+        @if (!soloDirecto()) {
+          <a class="destacado" [routerLink]="['/partido', d.id]">
+            <span class="destacado-cabecera">
+              <app-insignia [id]="d.competicion.id" [nombre]="d.competicion.nombre" />
+              <span>{{ d.competicion.nombre }}@if (d.jornada) { · Jornada {{ d.jornada }} }</span>
+              <span class="etiqueta-destacado">Destacado</span>
+            </span>
+            <span class="destacado-marcador">
+              <span class="destacado-equipo"><app-escudo [equipo]="d.local" [tamano]="58" /><span>{{ d.local.nombre }}</span></span>
+              <span class="destacado-centro">
+                @if (destacadoEmpezado()) {
+                  <span class="destacado-goles num">{{ d.golesLocal }}<span class="guion">:</span>{{ d.golesVisitante }}</span>
+                } @else {
+                  <span class="destacado-goles num">{{ hora(d.inicio) }}</span>
+                }
+                <span class="destacado-estado num" [class.directo]="estadoDestacado()?.vivo">
+                  {{ d.estado === 'notstarted' ? etiquetaDestacado() : estadoDestacado()?.texto }}
+                </span>
+              </span>
+              <span class="destacado-equipo"><app-escudo [equipo]="d.visitante" [tamano]="58" /><span>{{ d.visitante.nombre }}</span></span>
+            </span>
+            @if (d.estadio) { <span class="destacado-estadio">{{ d.estadio }}</span> }
+          </a>
+        }
+      }
+
+      <!-- Competiciones -->
+      @for (g of grupos(); track g.competicion.id ?? g.competicion.nombre) {
+        <section class="tarjeta competicion">
+          <header class="cabecera-bloque">
+            <app-insignia [id]="g.competicion.id" [nombre]="g.competicion.nombre" />
+            <h2>{{ g.competicion.nombre }}</h2>
+            @if (claveCompeticion(g.competicion.id); as clave) {
+              <a class="ver-mas" [routerLink]="['/clasificacion', clave]">{{ clave === 'copa' ? 'Eliminatorias' : 'Clasificación' }} ›</a>
+            }
+          </header>
+          @for (p of g.partidos; track p.id) { <app-fila-partido [p]="p" [ahora]="ahora()" /> }
+        </section>
+      } @empty {
+        <div class="tarjeta vacio">
+          {{ soloDirecto() ? 'Ahora mismo no hay partidos en directo en este país.' : 'No hay partidos este día. Prueba con otro día u otro país.' }}
+        </div>
+      }
+      <p class="actualizado">Actualizado {{ hace(j.actualizado) }}@if (esHoy()) { · se actualiza solo }</p>
+    }
+  </div>
+
+  <!-- Columna lateral (PC) -->
+  <aside class="lateral" aria-label="Clasificación y competiciones">
+    <section class="tarjeta">
+      <header class="cabecera-bloque">
+        <app-insignia [id]="8" nombre="LaLiga" />
+        <h2>LaLiga</h2>
+        <a class="ver-mas" routerLink="/clasificacion/laliga">Completa ›</a>
+      </header>
+      @if (liga(); as l) {
+        <table class="mini">
+          <thead><tr><th class="pos">#</th><th class="eq">Equipo</th><th>PJ</th><th>Pts</th></tr></thead>
+          <tbody>
+            @for (f of l.tablas[0]?.filas?.slice(0, 10) ?? []; track f.posicion) {
+              <tr>
+                <td class="pos num">{{ f.posicion }}</td>
+                <td class="eq"><span class="eq-celda"><app-escudo [equipo]="f.equipo" [tamano]="18" />{{ f.equipo.nombre }}</span></td>
+                <td class="num">{{ f.jugados }}</td>
+                <td class="num pts">{{ f.puntos }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <div class="esqueleto"></div>
+      }
+    </section>
+
+    <section class="tarjeta">
+      <header class="cabecera-bloque"><h2>Competiciones</h2></header>
+      <ul class="lista-competiciones">
+        @for (c of competiciones; track c.clave) {
+          <li><a [routerLink]="['/clasificacion', c.clave]">{{ c.nombre }}<span aria-hidden="true">›</span></a></li>
+        }
+      </ul>
+    </section>
+  </aside>
+</div>

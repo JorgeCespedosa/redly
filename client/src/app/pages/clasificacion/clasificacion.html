@@ -1,0 +1,90 @@
+<nav class="chips competiciones" aria-label="Elegir competición">
+  @for (c of competiciones; track c.clave) {
+    <a class="chip" [class.activo]="c.clave === comp()" [routerLink]="['/clasificacion', c.clave]">
+      <app-insignia [id]="c.id" [nombre]="c.nombre" />{{ c.nombre }}
+    </a>
+  }
+</nav>
+
+<header class="cabecera-competicion">
+  <app-insignia [id]="actual()?.id ?? null" [nombre]="actual()?.nombre ?? ''" />
+  <div>
+    <h1>{{ tabla()?.competicion ?? actual()?.nombre }}</h1>
+    <p class="subtitulo">{{ esCopa() ? 'Eliminatorias' : 'Clasificación' }}@if (tabla()?.temporada || copa()?.temporada; as temp) { · Temporada {{ temp }} }</p>
+  </div>
+</header>
+
+@if (copa(); as cp) {
+  <nav class="chips rondas" aria-label="Elegir ronda">
+    @for (r of cp.rondas; track r.indice) {
+      <button type="button" class="chip" [class.activo]="r.indice === cp.ronda" [class.actual]="r.indice === cp.actual" (click)="elegirRonda(r.indice)">{{ r.nombre }}</button>
+    }
+  </nav>
+}
+
+@if (cargando()) { <div class="tarjeta"><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div></div> }
+@if (error()) {
+  <div class="tarjeta relleno"><p class="error">{{ error() }}</p><button type="button" (click)="cargar()">Volver a probar</button></div>
+}
+
+@if (tabla(); as t) {
+  @for (tb of t.tablas; track tb.nombre) {
+    <section class="tarjeta tabla-contenedor">
+      @if (t.tablas.length > 1) { <header class="cabecera-bloque"><h2>{{ tb.nombre }}</h2></header> }
+      <table>
+        <thead>
+          <tr>
+            <th class="pos" scope="col"><span class="visualmente-oculto">Posición</span>#</th>
+            <th class="eq" scope="col">Equipo</th>
+            <th scope="col" title="Partidos jugados">PJ</th>
+            <th class="opcional" scope="col" title="Ganados">G</th>
+            <th class="opcional" scope="col" title="Empatados">E</th>
+            <th class="opcional" scope="col" title="Perdidos">P</th>
+            <th class="opcional" scope="col" title="Goles a favor y en contra">Goles</th>
+            <th class="dg" scope="col" title="Diferencia de goles">DG</th>
+            <th class="pts" scope="col" title="Puntos">Pts</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of tb.filas; track f.equipo.id ?? f.posicion) {
+            <tr [attr.data-zona]="tipoZona(f.zona)">
+              <td class="pos num">{{ f.posicion }}</td>
+              <td class="eq"><span class="eq-celda"><app-escudo [equipo]="f.equipo" [tamano]="24" /><span class="eq-nombre">{{ f.equipo.nombre }}</span></span></td>
+              <td class="num">{{ f.jugados }}</td>
+              <td class="opcional">{{ f.ganados }}</td>
+              <td class="opcional">{{ f.empatados }}</td>
+              <td class="opcional">{{ f.perdidos }}</td>
+              <td class="opcional">{{ f.favor }}:{{ f.contra }}</td>
+              <td class="dg num">{{ diferencia(f) }}</td>
+              <td class="pts num">{{ f.puntos }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  @if (leyenda().length) {
+    <ul class="leyenda">
+      @for (z of leyenda(); track z.clave) { <li><span class="muestra" [attr.data-zona]="z.clave"></span>{{ z.nombre }}</li> }
+    </ul>
+  }
+  <p class="actualizado">Actualizado {{ hace(t.actualizado) }}</p>
+}
+
+@if (copa(); as cp) {
+  @if (!cargando()) {
+    @for (d of dias(); track d.dia) {
+      <section class="tarjeta">
+        <header class="cabecera-bloque">
+          <h2 class="dia-copa">{{ d.titulo }}</h2>
+          @if (d.etiqueta) { <span class="etiqueta-dia" [class.es-hoy]="d.etiqueta === 'Hoy'">{{ d.etiqueta }}</span> }
+        </header>
+        @for (p of d.partidos; track p.id) { <app-fila-partido [p]="p" [ahora]="ahora()" /> }
+      </section>
+    } @empty {
+      <div class="tarjeta vacio">Todavía no hay partidos de esta ronda.</div>
+    }
+    <p class="actualizado">Actualizado {{ hace(cp.actualizado) }}</p>
+  }
+}

@@ -1,5 +1,5 @@
-# Redly: la porra de fútbol con tus amigos.
-# Un único servicio: Express sirve la API (/api/porra) y la web Angular compilada.
+# Redly: fútbol en directo (resultados, partidos del día, fichas de partido y clasificaciones).
+# Un único servicio: Express sirve la API (/api/futbol) y la web Angular compilada.
 # Dominios redly.es y www.redly.es, añadidos a mano en Settings > Custom Domains.
 services:
   - type: web
@@ -13,9 +13,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
-      - key: FOOTBALL_DATA_TOKEN # clave gratuita de football-data.org; se pega a mano en Render
+      - key: RAPIDAPI_KEY # clave de RapidAPI (suscripción a FootApi); se pega a mano en Render
         sync: false
-      - key: MONGO_URI # cadena de conexión de MongoDB Atlas; se pega a mano en Render
-        sync: false
-      - key: MONGO_DB # base donde se guardan las porras
-        value: porra
+      - key: FUTBOL_MAX_AL_DIA # consultas a FootApi al día: 45 con el plan gratis (50/día); 14000 con el Pro
+        value: "45"
