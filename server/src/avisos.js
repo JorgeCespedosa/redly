@@ -85,6 +85,21 @@ router.post('/suscripcion', async (req, res) => {
   res.json({ ok: true, equipos: equipos.length });
 });
 
+// Aviso de prueba, para comprobar que llegan.
+router.post('/prueba', async (req, res) => {
+  await listo;
+  if (!db) return res.status(503).json({ error: 'Avisos no disponibles' });
+  const s = await db.collection('suscripciones').findOne({ endpoint: req.body?.endpoint });
+  if (!s) return res.status(404).json({ error: 'No encuentro tu suscripción. Quita los avisos y vuelve a activarlos.' });
+  try {
+    await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys },
+      JSON.stringify({ titulo: '⚽ Aviso de prueba', cuerpo: 'Así te llegarán los goles de tus equipos.', url: '/', etiqueta: 'prueba' }), { TTL: 60 });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(502).json({ error: `El servicio de avisos del navegador respondió ${e.statusCode || 'con un error'}.` });
+  }
+});
+
 router.delete('/suscripcion', async (req, res) => {
   await listo;
   if (!db) return res.status(503).json({ error: 'Avisos no disponibles' });

@@ -29,8 +29,14 @@ import { FavoritosService } from '../core/favoritos.service';
               }
             </div>
           </div>
-          <button type="button" class="apagar" (click)="avisos.desactivar()">Quitar</button>
+          <div class="acciones">
+            <button type="button" class="apagar" (click)="avisos.probar()">Probar</button>
+            <button type="button" class="apagar" (click)="avisos.desactivar()">Quitar</button>
+          </div>
         </div>
+      }
+      @case ('no-disponible') {
+        @if (avisos.error()) { <p class="nota">🔕 Este navegador no admite avisos. Prueba con Chrome en Android o con Redly instalado en la pantalla de inicio.</p> }
       }
       @case ('bloqueado') {
         <p class="nota">🔕 Las notificaciones de Redly están bloqueadas. Permítelas en los ajustes del navegador para recibir avisos de gol.</p>
@@ -39,6 +45,8 @@ import { FavoritosService } from '../core/favoritos.service';
         <p class="nota">🔔 En iPhone, para recibir avisos de gol añade Redly a la pantalla de inicio (Compartir → «Añadir a pantalla de inicio») y ábrelo desde ahí.</p>
       }
     }
+    @if (avisos.error()) { <p class="aviso-error">{{ avisos.error() }}</p> }
+    @if (avisos.mensaje()) { <p class="aviso-ok">{{ avisos.mensaje() }}</p> }
   `,
   styles: `
     :host { display: block; }
@@ -55,6 +63,10 @@ import { FavoritosService } from '../core/favoritos.service';
     .tipos { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 0.8rem; }
     .tipos label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
     .tipos input { accent-color: var(--rojo); width: 15px; height: 15px; margin: 0; }
+    .acciones { display: grid; gap: 6px; }
+    .aviso-error, .aviso-ok { margin: -4px 0 12px; font-size: 0.8rem; padding: 8px 12px; border-radius: 10px; }
+    .aviso-error { background: var(--error-fondo); color: var(--rojo); }
+    .aviso-ok { background: rgba(31, 157, 85, 0.12); color: #1f9d55; }
     .nota { margin: 0 0 12px; font-size: 0.8rem; color: var(--suave); text-align: center; }
   `,
 })

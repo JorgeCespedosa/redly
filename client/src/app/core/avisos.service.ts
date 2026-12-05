@@ -18,6 +18,9 @@ export class AvisosService {
   readonly estado = signal<Estado>('cargando');
   readonly tipos = signal<TiposAviso>(this.leerTipos());
   readonly activo = computed(() => this.estado() === 'activo');
+  /** Último problema, para enseñarlo en el panel (en vez de esconderlo). */
+  readonly error = signal('');
+  readonly mensaje = signal('');
   private registro?: ServiceWorkerRegistration;
   private clave?: string;
 
@@ -44,7 +47,8 @@ export class AvisosService {
       if (Notification.permission === 'denied') return this.estado.set('bloqueado');
       const sus = await this.registro.pushManager.getSubscription();
       this.estado.set(sus ? 'activo' : 'apagado');
-    } catch {
+    } catch (e) {
+      this.error.set(`Avisos no disponibles: ${(e as Error)?.message || e}`);
       this.estado.set('no-disponible');
     }
   }
@@ -53,11 +57,15 @@ export class AvisosService {
     if (!this.registro || !this.clave) return;
     const permiso = await Notification.requestPermission();
     if (permiso !== 'granted') return this.estado.set(permiso === 'denied' ? 'bloqueado' : 'apagado');
+    this.error.set('');
     try {
+      await navigator.serviceWorker.ready;
       await this.registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64aBytes(this.clave) });
       this.estado.set('activo'); // el effect manda los equipos al servidor
-    } catch {
-      this.estado.set('no-disponible');
+      await this.guardar(this.favoritos.lista().map((e) => e.id), this.tipos());
+      await this.probar();
+    } catch (e) {
+      this.error.set(`No se pudieron activar los avisos: ${(e as Error)?.message || e}`);
     }
   }
 
@@ -70,6 +78,16 @@ export class AvisosService {
     this.estado.set('apagado');
   }
 
+  async probar() {
+    this.mensaje.set('');
+    this.error.set('');
+    const sus = await this.registro?.pushManager.getSubscription();
+    if (!sus) return this.error.set('Este navegador no tiene los avisos activados.');
+    const r = await fetch('/api/avisos/prueba', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sus.endpoint }) }).catch(() => null);
+    if (r?.ok) this.mensaje.set('Aviso de prueba enviado. Si no te llega, revisa que el navegador tenga permiso para notificaciones en el móvil.');
+    else this.error.set((await r?.json().catch(() => null))?.error || 'No se pudo enviar el aviso de prueba.');
+  }
+
   cambiarTipo(tipo: keyof TiposAviso, valor: boolean) {
     const nuevos = { ...this.tipos(), [tipo]: valor };
     this.tipos.set(nuevos);
@@ -79,7 +97,7 @@ export class AvisosService {
   private async guardar(equipos: number[], tipos: TiposAviso) {
     const sus = await this.registro?.pushManager.getSubscription();
     if (!sus) return;
-    await fetch('/api/avisos/suscripcion', {
+    return fetch('/api/avisos/suscripcion', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ suscripcion: sus.toJSON(), equipos, tipos }),
