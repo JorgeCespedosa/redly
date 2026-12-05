@@ -89,6 +89,11 @@ function partido(e = {}) {
   };
 }
 
+// Competiciones que no interesan: femenino, juveniles, filiales y fútbol regional.
+// Se filtra por nombre (y país) porque FootApi mezcla todo en la misma categoría.
+const DESCARTAR = /women|femen|\bliga f\b|wsl|frauen|féminine|\bu-?\d{2}\b|sub-?\d{2}|youth|juvenil|primavera|junior|reserve|amateur|regional|preferente|tercera|division de honor|división de honor|premier league 2|national league|oberliga|regionalliga|national 2|national 3|serie d|campionato primavera/i;
+const interesa = (p) => !DESCARTAR.test(`${p.competicion.nombre} ${p.competicion.pais}`);
+
 const ordenCompeticion = (id) => {
   const i = PRIORIDAD.indexOf(id);
   return i === -1 ? 999 : i;
@@ -215,7 +220,7 @@ router.get('/partidos', async (req, res) => {
   const ttl = pasado ? SEG.pasado : futuro ? SEG.futuro : ttlLista;
   const r = await obtener(`/api/category/${PAISES[pais]}/matches/${d}/${m}/${y}`, ttl);
   // FootApi incluye partidos de la tarde anterior y de la mañana siguiente: solo los de este día en España.
-  const lista = (r.datos?.events ?? []).map(partido).filter((p) => !p.inicio || diaMadrid(p.inicio) === fecha);
+  const lista = (r.datos?.events ?? []).map(partido).filter((p) => (!p.inicio || diaMadrid(p.inicio) === fecha) && interesa(p));
   const grupos = new Map();
   for (const p of lista) {
     const clave = p.competicion.id ?? p.competicion.nombre;

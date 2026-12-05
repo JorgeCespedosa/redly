@@ -1,26 +1,26 @@
 /*
  * Redly · Fútbol en directo · sistema de diseño
  *
- * Inspirado en las apps de resultados (marcadores densos, cifras grandes y legibles):
- *  - Noche (#10131a): cabecera y bandas de marcador, como un estadio de noche.
- *  - Rojo Redly (#cc0a1e): solo para lo que está pasando ahora (en directo) y la marca.
+ * Paleta neutra (negro + rojo Redly). Inspirado en las apps de resultados (marcadores densos, cifras grandes y legibles):
+ *  - Noche (#111113): cabecera y bandas de marcador.
+ *  - Rojo Redly (#d90b20): marca, en directo y lo seleccionado.
  *  - Césped (#14794a): alineaciones y detalles de campo.
  *  - Barlow Condensed: marcadores, minutos y titulares. El resto, la letra del sistema.
  */
 :root {
-  --noche: #10131a;
-  --noche-2: #1a1f2b;
-  --tinta: #12151c;
-  --rojo: #cc0a1e;
+  --noche: #111113;
+  --noche-2: #1c1c1f;
+  --tinta: #16161a;
+  --rojo: #d90b20;
   --rojo-claro: #ff3347;
   --cesped: #14794a;
   --cesped-oscuro: #0f5e39;
-  --fondo: #eef0f3;
+  --fondo: #f4f4f5;
   --papel: #ffffff;
-  --linea: #e3e6eb;
-  --borde: #cfd4dc;
-  --suave: #687080;
-  --hover: #f4f6f8;
+  --linea: #ececee;
+  --borde: #dcdce0;
+  --suave: #6e6e78;
+  --hover: #f6f6f7;
   --error-fondo: #fdecee;
   --radio: 12px;
   --marcador: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
@@ -45,8 +45,8 @@ a { color: inherit; }
 /* Botones */
 button, .boton {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 0 18px;
-  font: inherit; font-weight: 700;
+  min-height: 34px; padding: 0 14px;
+  font: inherit; font-size: 0.88rem; font-weight: 700;
   border: 1px solid var(--borde); border-radius: 999px;
   background: var(--papel); color: var(--tinta);
   text-decoration: none; cursor: pointer;
@@ -56,23 +56,23 @@ button:hover, .boton:hover { background: var(--hover); }
 button:focus-visible, .boton:focus-visible, a:focus-visible { outline: 3px solid rgba(204, 10, 30, 0.35); outline-offset: 2px; }
 button:disabled { opacity: 0.45; cursor: default; }
 
-/* Chips (país, competición, pestañas): píldoras, la activa en negro */
-.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+/* Chips (país, competición, pestañas): píldoras, la activa en rojo */
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
-  flex: none; display: inline-flex; align-items: center; gap: 8px;
-  min-height: 38px; padding: 0 14px; border-radius: 999px;
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 30px; padding: 0 11px; border-radius: 999px;
   border: 1px solid var(--borde); background: var(--papel); color: var(--tinta);
-  font-weight: 700; font-size: 0.92rem; text-decoration: none; white-space: nowrap; cursor: pointer;
+  font-weight: 650; font-size: 0.82rem; text-decoration: none; white-space: nowrap; cursor: pointer;
 }
 .chip:hover { border-color: var(--tinta); background: var(--papel); }
-.chip.activo { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.chip.activo { background: var(--rojo); border-color: var(--rojo); color: #fff; }
 
 /* Pestañas con subrayado rojo (ficha del partido) */
 .pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--linea); background: var(--papel); }
 .pestana {
-  flex: 1; min-height: 50px; border: 0; border-radius: 0; background: none; color: var(--suave);
-  font-family: var(--marcador); font-size: 1.05rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  flex: 1; min-height: 42px; border: 0; border-radius: 0; background: none; color: var(--suave);
+  font-family: var(--marcador); font-size: 0.98rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
   position: relative;
 }
 .pestana:hover { background: none; color: var(--tinta); }

@@ -9,16 +9,15 @@
 /* Carrusel de días */
 .dias { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 10px; position: relative; }
 .dias::-webkit-scrollbar { display: none; }
-.dia { flex: 1 0 64px; scroll-snap-align: center; flex-direction: column; gap: 0; min-height: 0; padding: 8px 4px; border-radius: 12px;
+.dia { flex: 1 0 52px; scroll-snap-align: center; flex-direction: column; gap: 0; min-height: 0; padding: 5px 4px; border-radius: 10px;
   background: var(--papel); border: 1px solid transparent; box-shadow: 0 1px 2px rgba(16, 19, 26, 0.06); }
 .dia:hover { border-color: var(--borde); background: var(--papel); }
-.dia-arriba { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave); }
-.dia-numero { font-size: 1.6rem; font-weight: 800; line-height: 1.05; }
-.dia-mes { font-size: 0.72rem; color: var(--suave); font-weight: 600; text-transform: lowercase; }
+.dia-arriba { font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave); }
+.dia-numero { font-size: 1.3rem; font-weight: 800; line-height: 1.05; }
+.dia-mes { font-size: 0.66rem; color: var(--suave); font-weight: 600; text-transform: lowercase; }
 .dia.hoy .dia-arriba { color: var(--rojo); }
-.dia.activo { background: var(--noche); color: #fff; }
-.dia.activo .dia-arriba, .dia.activo .dia-mes { color: #aab1bf; }
-.dia.activo.hoy .dia-arriba { color: var(--rojo-claro); }
+.dia.activo { background: var(--rojo); color: #fff; }
+.dia.activo .dia-arriba, .dia.activo .dia-mes, .dia.activo.hoy .dia-arriba { color: rgba(255, 255, 255, 0.85); }
 
 /* Título con el día que se está viendo */
 .titulo-dia { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; font-size: 1.7rem; }
@@ -31,7 +30,7 @@
 .filtros .chips { flex: 1; min-width: 0; }
 .chip-directo { flex: none; }
 .chip-directo .directo { font-family: var(--marcador); font-size: 1rem; }
-.chip-directo.activo .directo { color: var(--rojo-claro); }
+.chip-directo.activo .directo { color: #fff; }
 @media (max-width: 560px) {
   .filtros { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
   .chip-directo { align-self: flex-start; }
@@ -43,11 +42,11 @@
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.10), transparent 60%),
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 60px, transparent 60px 120px),
-    linear-gradient(160deg, #1b2333 0%, var(--noche) 70%); }
+    linear-gradient(160deg, #26262b 0%, var(--noche) 70%); }
 .destacado::after { content: ''; position: absolute; left: 50%; top: 50%; width: 140px; height: 140px; margin: -70px 0 0 -70px;
   border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 50%; pointer-events: none; }
 .destacado:hover .destacado-goles { color: #fff; }
-.destacado-cabecera { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.9rem; color: #cfd5e0; }
+.destacado-cabecera { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.9rem; color: #d4d4da; }
 .etiqueta-destacado { margin-left: auto; font-family: var(--marcador); font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
   font-size: 0.8rem; color: var(--rojo-claro); }
 .destacado-marcador { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-top: 14px; position: relative; z-index: 1; }
@@ -55,10 +54,10 @@
   font-family: var(--marcador); font-weight: 800; font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.05; }
 .destacado-centro { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 110px; }
 .destacado-goles { font-size: 3.2rem; font-weight: 800; line-height: 1; color: #f3f5f8; }
-.guion { margin: 0 6px; color: #5b6475; }
-.destacado-estado { font-size: 1.05rem; font-weight: 700; color: #aab1bf; text-transform: uppercase; letter-spacing: 0.04em; }
+.guion { margin: 0 6px; color: #5e5e66; }
+.destacado-estado { font-size: 1.05rem; font-weight: 700; color: #b0b0b8; text-transform: uppercase; letter-spacing: 0.04em; }
 .destacado-estado.directo { color: var(--rojo-claro); }
-.destacado-estadio { display: block; text-align: center; margin-top: 12px; font-size: 0.82rem; color: #8b93a3; }
+.destacado-estadio { display: block; text-align: center; margin-top: 12px; font-size: 0.82rem; color: #909098; }
 @media (max-width: 420px) {
   .destacado-equipo { font-size: 1.05rem; }
   .destacado-goles { font-size: 2.6rem; }

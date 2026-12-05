@@ -32,7 +32,7 @@ import { PieLegal } from './shared/pie-legal';
     .interior { max-width: 1180px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 12px 28px; }
     .marca img { display: block; height: 28px; width: auto; }
     .menu { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-    .menu a { position: relative; padding: 18px 12px; text-decoration: none; color: #aab1bf; white-space: nowrap;
+    .menu a { position: relative; padding: 18px 12px; text-decoration: none; color: #b0b0b8; white-space: nowrap;
       font-family: var(--marcador); font-weight: 700; font-size: 1.08rem; text-transform: uppercase; letter-spacing: 0.04em; }
     .menu a:hover { color: #fff; }
     .menu a.activo { color: #fff; }
@@ -50,7 +50,7 @@ import { PieLegal } from './shared/pie-legal';
     }
     main { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; min-height: 70vh; }
     @media (max-width: 560px) { main { padding: 12px 10px 32px; } }
-    .pie { background: var(--noche); color: #aab1bf; font-size: 0.88rem; }
+    .pie { background: var(--noche); color: #b0b0b8; font-size: 0.88rem; }
     .pie .interior { flex-wrap: wrap; padding: 22px 16px 30px; }
     .pie img { height: 20px; width: auto; }
     .pie app-pie-legal { margin-left: auto; }
