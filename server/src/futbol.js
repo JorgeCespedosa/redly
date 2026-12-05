@@ -270,6 +270,33 @@ router.get('/partido/:id/alineaciones', async (req, res) => {
   });
 });
 
+// Dónde ver el partido en España: canales de TV. Los datos vienen de SofaScore (colaborativos),
+// así que puede no haber nada para partidos pequeños. Dos consultas: canales del partido (6 h)
+// y nombres de los canales de España (24 h, compartida por todos los partidos).
+const idsCanales = (v) => (Array.isArray(v) ? v : []).map((c) => (typeof c === 'object' && c ? c.id : c)).filter((x) => x != null);
+router.get('/partido/:id/tv', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) throw new ErrorFutbol('Partido no encontrado', 404);
+  const r = await obtener(`/api/tv/country/all/event/${id}`, 6 * 3600);
+  const porPais = r.datos?.countryChannels ?? r.datos?.countries ?? {};
+  const deEspana = porPais.ES ?? porPais.es ?? [];
+  let canales = [];
+  if (deEspana.length) {
+    // A veces vienen ya con nombre; si no, se buscan en la lista de canales de España.
+    const conNombre = deEspana.filter((c) => typeof c === 'object' && c?.name);
+    if (conNombre.length) {
+      canales = conNombre.map((c) => ({ id: c.id ?? null, nombre: c.name }));
+    } else {
+      const lista = await obtener('/api/tv/country/ES/channels', 24 * 3600).catch(() => null);
+      const nombres = new Map((lista?.datos?.channels ?? []).map((c) => [c.id, c.name]));
+      canales = idsCanales(deEspana).map((cid) => ({ id: cid, nombre: nombres.get(cid) })).filter((c) => c.nombre);
+    }
+  }
+  const respuesta = { canales };
+  if (req.query.bruto === '1') respuesta.bruto = r.datos; // diagnóstico temporal
+  enviar(res, r, respuesta);
+});
+
 // Clasificación de una competición (temporada actual).
 router.get('/clasificacion/:comp', async (req, res) => {
   const comp = COMPETICIONES[req.params.comp];
