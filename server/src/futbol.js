@@ -325,7 +325,32 @@ router.get('/equipo/:id', async (req, res) => {
     const ajenos = p.local.id === id ? p.golesVisitante : p.golesLocal;
     return propios > ajenos ? 'G' : propios < ajenos ? 'P' : 'E';
   });
-  enviar(res, prox, { equipo: datosEquipo, racha, ultimos, proximos });
+  // Clasificación de su liga: la competición que más se repite en sus partidos (las copas no tienen tabla).
+  // Una consulta más, compartida por todos los equipos de esa liga.
+  let tabla = null;
+  const eventos = [...(ult.datos?.events ?? []), ...(prox.datos?.events ?? [])].filter((e) => e.season?.id && e.tournament?.uniqueTournament?.id);
+  const cuenta = new Map();
+  for (const e of eventos) {
+    const clave = `${e.tournament.uniqueTournament.id}/${e.season.id}`;
+    cuenta.set(clave, (cuenta.get(clave) ?? 0) + 1);
+  }
+  const candidatas = [...cuenta.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c).slice(0, 2);
+  for (const clave of candidatas) {
+    const [ut, temporada] = clave.split('/');
+    const st = await obtener(`/api/tournament/${ut}/season/${temporada}/standings/total`, 1800).catch(() => null);
+    const grupo = (st?.datos?.standings ?? []).find((t) => (t.rows ?? []).some((r) => r.team?.id === id));
+    if (grupo) {
+      const ev = eventos.find((e) => `${e.tournament.uniqueTournament.id}/${e.season.id}` === clave);
+      const competicion = ev.tournament.uniqueTournament.name;
+      const nombreGrupo = (grupo.name || '').replace(/^.*Group\s+(\w+).*$/i, 'Grupo $1');
+      tabla = {
+        nombre: nombreGrupo && nombreGrupo !== competicion ? `${competicion} · ${nombreGrupo}` : competicion,
+        filas: (grupo.rows ?? []).map(filaClasificacion),
+      };
+      break;
+    }
+  }
+  enviar(res, prox, { equipo: datosEquipo, racha, ultimos, proximos, tabla });
 });
 
 // Clasificación de una competición (temporada actual).

@@ -39,6 +39,25 @@ const NOMBRE_RACHA = { G: 'Ganado', E: 'Empate', P: 'Perdido' } as const;
           }
         </section>
       }
+      @if (f.tabla; as t) {
+        <section class="tarjeta bloque">
+          <header class="cabecera-bloque"><h2>{{ t.nombre }}</h2></header>
+          <table class="tabla">
+            <thead><tr><th>#</th><th class="izq">Equipo</th><th>PJ</th><th>DG</th><th>Pts</th></tr></thead>
+            <tbody>
+              @for (r of t.filas; track r.equipo.id) {
+                <tr [class.propio]="r.equipo.id === f.equipo.id">
+                  <td>{{ r.posicion }}</td>
+                  <td class="izq"><a class="eq" [routerLink]="['/equipo', r.equipo.id]"><app-escudo [equipo]="r.equipo" [tamano]="18" />{{ r.equipo.nombre }}</a></td>
+                  <td>{{ r.jugados }}</td>
+                  <td>{{ r.favor - r.contra > 0 ? '+' : '' }}{{ r.favor - r.contra }}</td>
+                  <td class="pts">{{ r.puntos }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
       @if (f.ultimos.length) {
         <section class="tarjeta bloque">
           <header class="cabecera-bloque"><h2>Últimos resultados</h2></header>
@@ -68,6 +87,15 @@ const NOMBRE_RACHA = { G: 'Ganado', E: 'Empate', P: 'Perdido' } as const;
     .contexto { margin: 0; padding: 8px 14px 0; font-size: 0.72rem; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: 0.04em; }
     .contexto + app-fila-partido ::ng-deep .fila { border-top: 0; }
     .contexto:not(:first-of-type) { border-top: 1px solid var(--linea); }
+    .tabla { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .tabla th { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--suave); padding: 7px 6px; text-align: center; }
+    .tabla td { padding: 6px; border-top: 1px solid var(--linea); text-align: center; }
+    .tabla .izq { text-align: left; }
+    .tabla .pts { font-weight: 800; }
+    .tabla tr.propio td { background: rgba(217, 11, 32, 0.08); font-weight: 750; }
+    .tabla tr.propio td:first-child { box-shadow: inset 3px 0 0 var(--rojo); }
+    .eq { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+    .eq:hover { text-decoration: underline; }
     @media (max-width: 560px) { h1 { font-size: 1.3rem; } .cabecera { padding: 12px; gap: 10px; } }
   `,
 })

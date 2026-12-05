@@ -96,6 +96,7 @@ export interface FichaEquipo extends Respuesta {
   racha: ('G' | 'E' | 'P')[];
   ultimos: PartidoResumen[];
   proximos: PartidoResumen[];
+  tabla: { nombre: string; filas: FilaClasificacion[] } | null;
 }
 
 export const PAISES = [
