@@ -6,8 +6,9 @@ const config = {
   footapiHost: process.env.FOOTAPI_HOST || 'footapi7.p.rapidapi.com',
   // Solo para pruebas en local contra una API de mentira.
   footapiUrl: process.env.FOOTAPI_URL || '',
-  // Tope de consultas a FootApi al día. Plan gratuito: 50/día (dejamos margen). Plan Pro: 15.000/día.
-  maxConsultasDia: Number(process.env.FUTBOL_MAX_AL_DIA) || 45,
+  // Tope de consultas a FootApi al día. Plan Pro: 15.000/día; nos paramos antes para no pagar extra
+  // (el Pro cobra cada consulta de más). Si se vuelve al plan gratuito (50/día), poner FUTBOL_MAX_AL_DIA=45.
+  maxConsultasDia: Number(process.env.FUTBOL_MAX_AL_DIA) || 14000,
 };
 
 module.exports = config;

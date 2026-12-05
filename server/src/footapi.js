@@ -67,12 +67,15 @@ async function pedir(ruta) {
 
 /**
  * Devuelve { datos, hora, viejo } para una ruta de FootApi.
- * ttl: segundos que vale la respuesta (se alarga si queda poco cupo).
+ * ttl: segundos que vale la respuesta (se alarga si queda poco cupo). Puede ser una función que
+ * recibe los datos guardados y decide: así un partido en juego se refresca más que uno terminado.
  */
 async function obtener(ruta, ttl) {
   const guardado = cache.get(ruta);
-  const vigencia = ttl * 1000 * factorAhorro();
-  if (guardado && Date.now() - guardado.hora < vigencia) return { ...guardado, viejo: false };
+  if (guardado) {
+    const segundos = typeof ttl === 'function' ? ttl(guardado.datos) : ttl;
+    if (Date.now() - guardado.hora < segundos * 1000 * factorAhorro()) return { ...guardado, viejo: false };
+  }
 
   if (!enCurso.has(ruta)) {
     enCurso.set(ruta, pedir(ruta).finally(() => enCurso.delete(ruta)));

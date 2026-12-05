@@ -125,7 +125,7 @@ export class Partido implements OnInit, OnDestroy {
         this.cargar(true);
         if (this.pestana() === 'estadisticas') this.cargarEstadisticas();
       }
-    }, 60_000);
+    }, 30_000);
   }
 
   ngOnDestroy() {

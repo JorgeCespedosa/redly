@@ -132,9 +132,12 @@ export class Partidos implements OnInit, OnDestroy {
         }
       }
     }, 30_000);
+    // Con partidos en juego se refresca cada 30 s; si no, cada minuto.
+    let vuelta = 0;
     this.refresco = setInterval(() => {
-      if (this.esHoy() && !document.hidden) this.cargar(true);
-    }, 60_000);
+      vuelta++;
+      if (this.esHoy() && !document.hidden && (this.enDirecto().length || vuelta % 2 === 0)) this.cargar(true);
+    }, 30_000);
   }
 
   ngOnDestroy() {

@@ -27,6 +27,28 @@ const COMPETICIONES = {
 // Orden en la lista de partidos: primero lo que más interesa en España.
 const PRIORIDAD = [8, 7, 329, 54, 679, 17034, 17, 23, 35, 34];
 
+// ---------- Cuánto vale cada respuesta (segundos) ----------
+// Con el plan Pro (15.000 consultas/día) lo que está en juego se refresca casi al momento.
+const SEG = { vivo: 30, pronto: 60, hoy: 600, futuro: 3600, pasado: 6 * 3600 };
+
+// Lista de partidos: si alguno está en juego o empieza en menos de 20 minutos, se refresca a menudo.
+function ttlLista(datos) {
+  const ahora = Date.now() / 1000;
+  const eventos = datos?.events ?? [];
+  if (eventos.some((e) => e.status?.type === 'inprogress')) return SEG.vivo;
+  if (eventos.some((e) => e.status?.type === 'notstarted' && e.startTimestamp && e.startTimestamp - ahora < 20 * 60 && ahora - e.startTimestamp < 3 * 3600)) return SEG.pronto;
+  return SEG.hoy;
+}
+
+// Un partido: en juego, casi al momento; terminado, apenas cambia.
+function ttlPartido(evento) {
+  const tipo = evento?.status?.type;
+  if (tipo === 'inprogress') return SEG.vivo;
+  if (tipo === 'finished' || tipo === 'canceled') return SEG.pasado;
+  const falta = (evento?.startTimestamp ?? 0) - Date.now() / 1000;
+  return falta < 20 * 60 ? SEG.pronto : 1800;
+}
+
 // ---------- Conversión de datos ----------
 
 const equipo = (t = {}) => ({
@@ -190,7 +212,7 @@ router.get('/partidos', async (req, res) => {
   const [y, m, d] = fecha.split('-').map(Number);
   const pasado = fecha < hoy;
   const futuro = fecha > hoy;
-  const ttl = pasado ? 6 * 3600 : futuro ? 3600 : 300;
+  const ttl = pasado ? SEG.pasado : futuro ? SEG.futuro : ttlLista;
   const r = await obtener(`/api/category/${PAISES[pais]}/matches/${d}/${m}/${y}`, ttl);
   // FootApi incluye partidos de la tarde anterior y de la mañana siguiente: solo los de este día en España.
   const lista = (r.datos?.events ?? []).map(partido).filter((p) => !p.inicio || diaMadrid(p.inicio) === fecha);
@@ -211,10 +233,10 @@ router.get('/partidos', async (req, res) => {
 router.get('/partido/:id', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) throw new ErrorFutbol('Partido no encontrado', 404);
-  const detalle = await obtener(`/api/match/${id}`, 120);
+  const detalle = await obtener(`/api/match/${id}`, (d) => ttlPartido(d?.event));
   if (!detalle.datos?.event) throw new ErrorFutbol('Partido no encontrado', 404);
   const p = partido(detalle.datos.event);
-  const ttl = p.estado === 'inprogress' ? 120 : p.estado === 'finished' ? 6 * 3600 : 1800;
+  const ttl = ttlPartido(detalle.datos.event);
   let incidencias = [];
   if (p.estado !== 'notstarted') {
     const inc = await obtener(`/api/match/${id}/incidents`, ttl);
@@ -223,18 +245,19 @@ router.get('/partido/:id', async (req, res) => {
   enviar(res, detalle, { partido: p, incidencias });
 });
 
-// Estadísticas y alineaciones: solo cuando se abre su pestaña (ahorra cupo).
+// Estadísticas y alineaciones: solo cuando se abre su pestaña.
+// Alineaciones antes del partido: cada 30 min, que se publican ~1 h antes del inicio.
 router.get('/partido/:id/estadisticas', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) throw new ErrorFutbol('Partido no encontrado', 404);
-  const r = await obtener(`/api/match/${id}/statistics`, Number(req.query.vivo) ? 300 : 6 * 3600);
+  const r = await obtener(`/api/match/${id}/statistics`, Number(req.query.vivo) ? 60 : 6 * 3600);
   enviar(res, r, { estadisticas: estadisticas(r.datos) });
 });
 
 router.get('/partido/:id/alineaciones', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) throw new ErrorFutbol('Partido no encontrado', 404);
-  const r = await obtener(`/api/match/${id}/lineups`, Number(req.query.vivo) ? 600 : 6 * 3600);
+  const r = await obtener(`/api/match/${id}/lineups`, Number(req.query.vivo) ? 300 : 1800);
   enviar(res, r, {
     confirmadas: !!r.datos?.confirmed,
     local: alineacion(r.datos?.home),
@@ -249,7 +272,7 @@ router.get('/clasificacion/:comp', async (req, res) => {
   const temporadas = await obtener(`/api/tournament/${comp.id}/seasons`, 24 * 3600);
   const temporada = temporadas.datos?.seasons?.[0];
   if (!temporada) throw new ErrorFutbol('No hay temporada disponible para esta competición', 404);
-  const r = await obtener(`/api/tournament/${comp.id}/season/${temporada.id}/standings/total`, 3600);
+  const r = await obtener(`/api/tournament/${comp.id}/season/${temporada.id}/standings/total`, 600);
   const tablas = (r.datos?.standings ?? []).map((t) => ({
     nombre: t.name || comp.nombre,
     filas: (t.rows ?? []).map(filaClasificacion),
@@ -296,7 +319,7 @@ router.get('/copa/:comp', async (req, res) => {
 
   const ruta = ronda.slug ? `${base}/matches/round/${ronda.numero}/slug/${ronda.slug}` : `${base}/matches/round/${ronda.numero}`;
   // Ronda ya jugada: cambia poco. Ronda actual: se refresca más a menudo.
-  const r = await obtener(ruta, ronda.indice < actual ? 6 * 3600 : 600);
+  const r = await obtener(ruta, ronda.indice < actual ? SEG.pasado : ttlLista);
   const partidos = (r.datos?.events ?? []).map(partido).sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0));
   enviar(res, r, {
     competicion: comp.nombre,
