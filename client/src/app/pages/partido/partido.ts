@@ -132,6 +132,7 @@ export class Partido implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.cargar();
+    this.cargarTv();
     this.reloj = setInterval(() => this.ahora.set(Date.now()), 30_000);
     this.refresco = setInterval(() => {
       if (this.vivo() && !document.hidden) {
@@ -144,6 +145,15 @@ export class Partido implements OnInit, OnDestroy {
   ngOnDestroy() {
     clearInterval(this.reloj);
     clearInterval(this.refresco);
+  }
+
+  /** Canales de TV en España (si se saben). Se pide una vez al abrir el partido. */
+  canales = signal<string[]>([]);
+  private async cargarTv() {
+    try {
+      const r = await this.api.tv(Number(this.id()));
+      this.canales.set([...new Set(r.canales.map((c) => c.nombre))]);
+    } catch { /* sin datos de TV: no se enseña nada */ }
   }
 
   async cargar(silencioso = false) {

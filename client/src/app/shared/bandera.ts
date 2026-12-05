@@ -7,6 +7,7 @@ import { Component, input } from '@angular/core';
     <svg width="20" height="14" viewBox="0 0 30 20" aria-hidden="true">
       @switch (pais()) {
         @case ('espana') { <rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/> }
+        @case ('cyl') { <rect width="30" height="20" fill="#fff"/><rect width="15" height="10" fill="#9b1c31"/><rect x="15" y="10" width="15" height="10" fill="#9b1c31"/><rect x="5" y="2.5" width="5" height="5" fill="#f2c200"/><rect x="20" y="12.5" width="5" height="5" fill="#f2c200"/> }
         @case ('europa') {
           <rect width="30" height="20" fill="#003399"/>
           @for (a of estrellas; track $index) { <circle [attr.cx]="15 + 6 * a[0]" [attr.cy]="10 + 6 * a[1]" r="0.9" fill="#ffcc00"/> }

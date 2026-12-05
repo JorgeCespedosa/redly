@@ -69,7 +69,7 @@ function partido(e = {}) {
     id: e.id,
     competicion: {
       id: ut.id ?? e.tournament?.id ?? null,
-      nombre: ut.name || e.tournament?.name || 'Otras',
+      nombre: (ut.name || e.tournament?.name || 'Otras').replace(/,?\s*Group\s+(\w+)/i, ' · Grupo $1'),
       pais: e.tournament?.category?.name || '',
     },
     inicio: e.startTimestamp ? e.startTimestamp * 1000 : null,
@@ -89,10 +89,17 @@ function partido(e = {}) {
   };
 }
 
-// Competiciones que no interesan: femenino, juveniles, filiales y fútbol regional.
-// Se filtra por nombre (y país) porque FootApi mezcla todo en la misma categoría.
-const DESCARTAR = /women|femen|\bliga f\b|wsl|frauen|féminine|\bu-?\d{2}\b|sub-?\d{2}|youth|juvenil|primavera|junior|reserve|amateur|regional|preferente|tercera|division de honor|división de honor|premier league 2|national league|oberliga|regionalliga|national 2|national 3|serie d|campionato primavera/i;
-const interesa = (p) => !DESCARTAR.test(`${p.competicion.nombre} ${p.competicion.pais}`);
+// Competiciones que nunca se enseñan: femenino, juveniles y filiales jóvenes.
+const NUNCA = /women|femen|\bliga f\b|wsl|frauen|féminine|\bu-?\d{2}\b|sub-?\d{2}|youth|juvenil|primavera|junior|division de honor|división de honor|premier league 2/i;
+// Categorías modestas: fuera de la vista general, pero sí en «Castilla y León» si juega un equipo de allí.
+const MODESTAS = /reserve|amateur|regional|preferente|tercera|segunda federaci|national league|oberliga|regionalliga|national 2|national 3|serie d/i;
+const textoComp = (p) => `${p.competicion.nombre} ${p.competicion.pais}`;
+const interesa = (p) => !NUNCA.test(textoComp(p)) && !MODESTAS.test(textoComp(p));
+
+// Equipos de Castilla y León (por nombre, tal y como los llama FootApi/SofaScore).
+const CYL = /valladolid|burgos|cultural leonesa|leon[eé]s\b|ponferradina|mirand[eé]s|salamanca|unionistas|zamora|numancia|guijuelo|real [áa]vila|segoviana|palencia|cristo atl|astorga|tordesillas|arandina|bembibre|medinense|uxama|la granja|santa marta|villaralbo|becerril|virgen del camino|bupolsa|colegios diocesanos/i;
+const esCyL = (e) => CYL.test(`${e.nombre} ${e.nombreLargo ?? ''}`);
+const deCyL = (p) => !NUNCA.test(textoComp(p)) && (esCyL(p.local) || esCyL(p.visitante));
 
 const ordenCompeticion = (id) => {
   const i = PRIORIDAD.indexOf(id);
@@ -206,6 +213,7 @@ const PAISES = {
   italia: 31,
   alemania: 30,
   francia: 7,
+  cyl: 32, // misma consulta que España (comparte caché): solo partidos de equipos de Castilla y León
 };
 
 // Partidos de un día y un país (?fecha=AAAA-MM-DD&pais=espana), agrupados por competición.
@@ -220,7 +228,7 @@ router.get('/partidos', async (req, res) => {
   const ttl = pasado ? SEG.pasado : futuro ? SEG.futuro : ttlLista;
   const r = await obtener(`/api/category/${PAISES[pais]}/matches/${d}/${m}/${y}`, ttl);
   // FootApi incluye partidos de la tarde anterior y de la mañana siguiente: solo los de este día en España.
-  const lista = (r.datos?.events ?? []).map(partido).filter((p) => (!p.inicio || diaMadrid(p.inicio) === fecha) && interesa(p));
+  const lista = (r.datos?.events ?? []).map(partido).filter((p) => (!p.inicio || diaMadrid(p.inicio) === fecha) && (pais === 'cyl' ? deCyL(p) : interesa(p)));
   const grupos = new Map();
   for (const p of lista) {
     const clave = p.competicion.id ?? p.competicion.nombre;
@@ -292,9 +300,8 @@ router.get('/partido/:id/tv', async (req, res) => {
       canales = idsCanales(deEspana).map((cid) => ({ id: cid, nombre: nombres.get(cid) })).filter((c) => c.nombre);
     }
   }
-  const respuesta = { canales };
-  if (req.query.bruto === '1') respuesta.bruto = r.datos; // diagnóstico temporal
-  enviar(res, r, respuesta);
+  // «LaLiga TV (Bar)» es la señal para bares, no para casa.
+  enviar(res, r, { canales: canales.filter((c) => !/\(bar\)/i.test(c.nombre)) });
 });
 
 // Clasificación de una competición (temporada actual).

@@ -93,6 +93,7 @@ export interface TablaClasificacion extends Respuesta {
 
 export const PAISES = [
   { clave: 'espana', nombre: 'España' },
+  { clave: 'cyl', nombre: 'Castilla y León' },
   { clave: 'europa', nombre: 'Europa' },
   { clave: 'inglaterra', nombre: 'Inglaterra' },
   { clave: 'italia', nombre: 'Italia' },
@@ -138,6 +139,9 @@ export class ApiService {
   }
   alineaciones(id: number, vivo: boolean) {
     return this.get<Alineaciones>(`/api/futbol/partido/${id}/alineaciones?vivo=${vivo ? 1 : 0}`);
+  }
+  tv(id: number) {
+    return this.get<{ canales: { id: number | null; nombre: string }[] }>(`/api/futbol/partido/${id}/tv`);
   }
   clasificacion(comp: string) {
     return this.get<TablaClasificacion>(`/api/futbol/clasificacion/${comp}`);

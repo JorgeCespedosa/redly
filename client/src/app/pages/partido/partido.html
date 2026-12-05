@@ -52,6 +52,9 @@
       @if (p.estadio) { <span>· {{ p.estadio }}</span> }
       @if (p.arbitro) { <span>· Árbitro: {{ p.arbitro }}</span> }
     </p>
+    @if (canales().length && p.estado !== 'finished') {
+      <p class="tv"><span class="tv-icono" aria-hidden="true">📺</span><span class="visualmente-oculto">Dónde verlo:</span>{{ canales().join(' · ') }}</p>
+    }
   </section>
 
   <!-- Pestañas -->
