@@ -88,3 +88,18 @@
 
 .consejo { color: var(--suave); font-size: 0.8rem; text-align: center; margin: 6px 0 0; }
 .consejo span { color: #f5b301; }
+
+@media (max-width: 560px) {
+  .dias { gap: 4px; margin-bottom: 8px; }
+  .dia { flex: 1 0 42px; padding: 4px 2px; border-radius: 8px; }
+  .dia-arriba { font-size: 0.62rem; letter-spacing: 0.03em; }
+  .dia-numero { font-size: 1.15rem; }
+  .dia-mes { display: none; }
+  .filtros { margin-bottom: 10px; }
+  .titulo-dia { font-size: 1.3rem; gap: 8px; margin: 2px 0 8px; }
+  .etiqueta-dia { font-size: 0.72rem; padding: 2px 8px; }
+  .destacado { padding: 12px 12px 14px; }
+  .destacado-marcador { margin-top: 8px; }
+  .destacado-goles { font-size: 2.2rem; }
+  .destacado-estadio { margin-top: 8px; }
+}

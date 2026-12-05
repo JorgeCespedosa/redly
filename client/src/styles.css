@@ -130,3 +130,14 @@ button:disabled { opacity: 0.45; cursor: default; }
 .visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .volver { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; color: var(--suave); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
 .volver:hover { color: var(--tinta); }
+
+/* Móvil: todo más compacto (cabe más en pantalla). */
+@media (max-width: 560px) {
+  html { font-size: 14px; }
+  h1 { font-size: 1.6rem; }
+  .chip { min-height: 28px; padding: 0 10px; font-size: 0.8rem; }
+  .cabecera-bloque { padding: 8px 12px; gap: 8px; }
+  .cabecera-bloque h2 { font-size: 0.98rem; }
+  .cabecera-bloque .ver-mas { font-size: 0.8rem; }
+  .actualizado { margin-top: 10px; font-size: 0.75rem; }
+}

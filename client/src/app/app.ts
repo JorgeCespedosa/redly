@@ -42,14 +42,14 @@ import { PieLegal } from './shared/pie-legal';
     .corto { display: none; }
     @media (max-width: 560px) {
       .interior { gap: 6px; padding: 0 10px; }
-      .marca img { height: 22px; }
+      .marca img { height: 20px; }
       .menu { margin-left: auto; }
-      .menu a { padding: 16px 7px; font-size: 0.98rem; }
+      .menu a { padding: 12px 6px; font-size: 0.92rem; }
       .largo { display: none; }
       .corto { display: inline; }
     }
     main { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; min-height: 70vh; }
-    @media (max-width: 560px) { main { padding: 12px 10px 32px; } }
+    @media (max-width: 560px) { main { padding: 10px 8px 28px; } .pie .interior { padding: 16px 12px 22px; } }
     .pie { background: var(--noche); color: #b0b0b8; font-size: 0.88rem; }
     .pie .interior { flex-wrap: wrap; padding: 22px 16px 30px; }
     .pie img { height: 20px; width: auto; }
